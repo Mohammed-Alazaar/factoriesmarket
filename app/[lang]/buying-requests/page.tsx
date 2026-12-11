@@ -2,6 +2,8 @@ import Link from "next/link";
 import Box from "@/components/Box";
 import { SampleTag } from "@/components/ProductCard";
 import { listRfqs, t } from "@/lib/db";
+import { getAccount } from "@/lib/account";
+import { track } from "@/lib/analytics/server";
 import { getDict, href, type Lang } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
@@ -19,6 +21,10 @@ export default async function RequestsPage({
   const { q = "" } = await searchParams;
   const d = getDict(lang);
   const list = await listRfqs({ q });
+  if (q.trim()) {
+    const acc = await getAccount();
+    await track("search_performed", { search_type: "buying_requests", query_raw: q.trim(), result_count: list.length, is_zero_result: list.length === 0, locale: lang }, acc?.userId);
+  }
 
   return (
     <>

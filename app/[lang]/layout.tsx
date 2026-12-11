@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import Analytics from "@/components/Analytics";
 import SiteFooter from "@/components/SiteFooter";
+import { getAccount } from "@/lib/account";
 import SiteHeader from "@/components/SiteHeader";
 import { getDict, isLang, locales } from "@/lib/i18n";
 import "../globals.css";
@@ -32,12 +34,15 @@ export default async function RootLayout({ children, params }: { children: React
   const { lang } = await params;
   if (!isLang(lang)) notFound();
   const d = getDict(lang);
+  const acc = await getAccount();
+  const who = acc ? { userId: acc.userId, role: acc.role, companyId: acc.company?.id ?? null } : null;
   return (
     <html lang={lang} dir={d.dir}>
       <body>
         <SiteHeader lang={lang} d={d} />
         <main className="wrap main">{children}</main>
         <SiteFooter lang={lang} d={d} />
+        <Analytics lang={lang} who={who} />
       </body>
     </html>
   );

@@ -19,7 +19,7 @@ export default async function JoinPage({ params }: { params: Promise<{ lang: str
     <Box as="h1" title={d.joinTitle} style={{ maxWidth: 560, width: "100%", alignSelf: "center" }}>
       <div className="box-body">
         <p style={{ marginTop: 0 }}>{d.joinIntro}</p>
-        <ActionForm action={signUpAction} messages={formMessages(d)} lang={lang} hideOnSuccess>
+        <ActionForm action={signUpAction} messages={formMessages(d)} lang={lang} hideOnSuccess trackEvent="signup_started">
           <fieldset style={{ border: 0, padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
             <legend style={{ color: "#555", marginBottom: 4 }}>{d.accountType}</legend>
             <label className="radio"><input type="radio" name="type" value="buyer" defaultChecked /> {d.iAmBuyer}</label>

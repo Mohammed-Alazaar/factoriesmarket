@@ -5,9 +5,14 @@ import type { NextConfig } from "next";
 const sections = ["products", "suppliers", "buying-requests", "post-request", "join", "sign-in", "about", "account"];
 
 const nextConfig: NextConfig = {
+  skipTrailingSlashRedirect: true, // required by the PostHog proxy
   async rewrites() {
     return {
       beforeFiles: [
+        // PostHog through our own domain, so ad-blockers don't drop analytics (EU region).
+        { source: "/ingest/static/:path*", destination: "https://eu-assets.i.posthog.com/static/:path*" },
+        { source: "/ingest/array/:path*", destination: "https://eu-assets.i.posthog.com/array/:path*" },
+        { source: "/ingest/:path*", destination: "https://eu.i.posthog.com/:path*" },
         { source: "/", destination: "/en" },
         ...sections.map((s) => ({ source: `/${s}/:path*`, destination: `/en/${s}/:path*` })),
       ],

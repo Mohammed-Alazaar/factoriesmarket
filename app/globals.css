@@ -137,3 +137,9 @@ dl.specs dd { margin: 0; }
 .acct { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
 .linkbtn { background: none; border: 0; padding: 0; font: inherit; color: #123A63; cursor: pointer; }
 .linkbtn:hover { color: #C4561A; text-decoration: underline; }
+
+/* Cookie consent */
+.consent { position: fixed; inset-inline: 0; bottom: 0; z-index: 50; background: #fff; border-top: 2px solid #123A63; box-shadow: 0 -2px 8px rgba(0,0,0,.08); }
+.consent .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding-top: 12px; padding-bottom: 12px; }
+.consent p { margin: 0; flex: 1 1 420px; font-size: 13px; }
+.consent-actions { display: flex; gap: 8px; }
