@@ -1,0 +1,65 @@
+import Link from "next/link";
+import Box from "@/components/Box";
+import { buyingRequests, t } from "@/lib/data";
+import { getDict, href, type Lang } from "@/lib/i18n";
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  return { title: getDict((await params).lang as Lang).buyingRequests };
+}
+
+export default async function RequestsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ lang: string }>;
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const lang = (await params).lang as Lang;
+  const { q = "" } = await searchParams;
+  const d = getDict(lang);
+  const needle = q.trim().toLowerCase();
+  const list = buyingRequests.filter((r) => !needle || [r.what.en, r.what.ar, r.country.en, r.country.ar].join(" ").toLowerCase().includes(needle));
+
+  return (
+    <>
+      <div className="crumbs">
+        <Link href={href(lang, "/")}>{d.home}</Link> › {d.buyingRequests}
+      </div>
+      <div className="row">
+        <Box as="h1" title={d.buyingRequests} more={<span className="muted">{list.length} {d.results}</span>} style={{ flex: "999 1 600px", minWidth: 0 }}>
+          <p className="muted" style={{ margin: 0, padding: "10px 12px", borderBottom: "1px solid #EEE" }}>{d.requestsIntro}</p>
+          <div className="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{d.productName}</th>
+                  <th scope="col">{d.quantity}</th>
+                  <th scope="col">{d.country}</th>
+                  <th scope="col">{d.posted}</th>
+                  <th scope="col"><span className="sr">{d.quoteNow}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((r) => (
+                  <tr key={r.id}>
+                    <td>{t(r.what, lang)}</td>
+                    <td className="nowrap">{t(r.qty, lang)}</td>
+                    <td className="nowrap">{t(r.country, lang)}</td>
+                    <td className="nowrap muted">{t(r.date, lang)}</td>
+                    <td className="end"><Link href={href(lang, "/join")} className="btn-sm">{d.quoteNow}</Link></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Box>
+        <Box title={d.postRequestTitle} style={{ flex: "1 1 280px" }}>
+          <div className="box-body form">
+            <p style={{ margin: 0 }}>{d.requestFormIntro}</p>
+            <Link href={href(lang, "/post-request")} className="btn btn-orange">{d.postBuyingRequest}</Link>
+          </div>
+        </Box>
+      </div>
+    </>
+  );
+}

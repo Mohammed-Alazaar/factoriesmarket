@@ -1,0 +1,41 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+import SiteFooter from "@/components/SiteFooter";
+import SiteHeader from "@/components/SiteHeader";
+import { getDict, isLang, locales } from "@/lib/i18n";
+import "../globals.css";
+
+export function generateStaticParams() {
+  return locales.map((lang) => ({ lang }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const { lang } = await params;
+  const ar = lang === "ar";
+  return {
+    title: {
+      default: ar ? "سوق المصانع | Factories Market" : "Factories Market | B2B Marketplace for Manufacturers",
+      template: ar ? "%s | سوق المصانع" : "%s | Factories Market",
+    },
+    description: ar
+      ? "منصة B2B مجانية تربط المصانع والموردين بالمشترين من الشركات."
+      : "A free B2B marketplace connecting factories and manufacturers with business buyers.",
+    icons: { icon: "/icon.svg" },
+  };
+}
+
+export default async function RootLayout({ children, params }: { children: ReactNode; params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  if (!isLang(lang)) notFound();
+  const d = getDict(lang);
+  return (
+    <html lang={lang} dir={d.dir}>
+      <body>
+        <SiteHeader lang={lang} d={d} />
+        <main className="wrap main">{children}</main>
+        <SiteFooter lang={lang} d={d} />
+      </body>
+    </html>
+  );
+}
