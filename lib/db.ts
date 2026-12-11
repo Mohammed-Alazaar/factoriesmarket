@@ -14,10 +14,28 @@ export type ProductVM = {
   categorySlug: string;
   moq: T;
   description: T;
-  supplier: { id: string; name: T; city: T; country: T } | null;
+  supplier: { id: string; name: T; city: T; country: T; verified: boolean; type: T } | null;
   sample: boolean;
+  image: string | null;
+  price: T;
 };
-export type SupplierVM = { id: string; name: T; type: T; products: T; city: T; country: T; about: T; sample: boolean };
+export type SupplierVM = {
+  id: string;
+  name: T;
+  type: T;
+  products: T;
+  city: T;
+  country: T;
+  about: T;
+  sample: boolean;
+  logo?: string | null;
+  verified?: boolean;
+  year?: number | null;
+  employees?: string | null;
+  countryCode?: string | null;
+};
+export type ListOpts = { q?: string; category?: string; limit?: number; country?: string; verified?: boolean; businessType?: string; sort?: string };
+const verifiedLevels = ["documents", "video_call", "onsite_audit"];
 export type RfqVM = { id: string; what: T; qty: T; country: T; date: T; sample: boolean };
 export type CategoryVM = { id: string | null; slug: string; name: T };
 
@@ -71,8 +89,10 @@ function sampleProduct(p: sample.Product): ProductVM {
     categorySlug: p.category,
     moq: p.moq,
     description: p.description,
-    supplier: s ? { id: s.id, name: s.name, city: s.city, country: s.country } : null,
+    supplier: s ? { id: s.id, name: s.name, city: s.city, country: s.country, verified: false, type: s.type } : null,
     sample: true,
+    image: null,
+    price: { en: "", ar: "" },
   };
 }
 const sampleSupplier = (s: sample.Supplier): SupplierVM => ({ ...s, sample: true });
@@ -90,7 +110,15 @@ export const getCategories = cache(async (): Promise<CategoryVM[]> => {
 
 // ---------- products ----------
 const productSelect =
-  "id,title_en,title_ar,description_en,description_ar,moq,moq_unit,category:categories(slug),company:companies(id,legal_name,trade_name_en,trade_name_ar,city,country:countries(name_en,name_ar))";
+  "id,title_en,title_ar,description_en,description_ar,moq,moq_unit,price_min,price_max,currency,price_basis,product_media(url,position),category:categories(slug),company:companies!inner(id,legal_name,trade_name_en,trade_name_ar,city,country_code,status,business_type,verification_level,country:countries!companies_country_code_fkey(name_en,name_ar))";
+
+function fmtPrice(min: number | null, max: number | null, cur: string | null, unit: string | null): T {
+  if (min === null || min === undefined) return { en: "Price on request", ar: "السعر عند الطلب" };
+  const n = (v: number) => Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  const range = max !== null && max !== undefined && Number(max) !== Number(min) ? `${n(min)} - ${n(max)}` : n(min);
+  const u = (unit && units[unit]) || null;
+  return { en: `${cur ?? "USD"} ${range}${u ? ` / ${u.en}` : ""}`, ar: `${range} ${cur ?? "USD"}${u ? ` / ${u.ar}` : ""}` };
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapProduct(r: any): ProductVM {
@@ -107,9 +135,14 @@ function mapProduct(r: any): ProductVM {
           name: both(c.trade_name_en || c.legal_name, c.trade_name_ar || c.legal_name),
           city: both(c.city, c.city),
           country: both(c.country?.name_en, c.country?.name_ar),
+          verified: verifiedLevels.includes(c.verification_level),
+          type: businessTypes[c.business_type] ?? businessTypes.manufacturer,
         }
       : null,
     sample: false,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    image: [...(r.product_media ?? [])].sort((a: any, b: any) => a.position - b.position)[0]?.url ?? null,
+    price: fmtPrice(r.price_min, r.price_max, r.currency, r.moq_unit),
   };
 }
 
@@ -120,11 +153,17 @@ const dbHasProducts = cache(async () => {
   return !error && (count ?? 0) > 0;
 });
 
-export async function listProducts(opts: { q?: string; category?: string; limit?: number } = {}): Promise<ProductVM[]> {
+export async function listProducts(opts: ListOpts = {}): Promise<ProductVM[]> {
   const q = clean(opts.q ?? "");
   if (await dbHasProducts()) {
     const sb = await createClient();
-    let query = sb.from("products").select(productSelect).eq("status", "published").order("published_at", { ascending: false });
+    let query = sb.from("products").select(productSelect).eq("status", "published").eq("company.status", "active");
+    if (opts.sort === "price_asc") query = query.order("price_usd_min", { ascending: true, nullsFirst: false });
+    else if (opts.sort === "price_desc") query = query.order("price_usd_max", { ascending: false, nullsFirst: false });
+    else query = query.order("quality_score", { ascending: false }).order("published_at", { ascending: false });
+    if (opts.country) query = query.eq("company.country_code", opts.country);
+    if (opts.businessType) query = query.eq("company.business_type", opts.businessType);
+    if (opts.verified) query = query.in("company.verification_level", verifiedLevels);
     if (opts.category) {
       const cat = (await getCategories()).find((c) => c.slug === opts.category);
       if (!cat?.id) return [];
@@ -135,6 +174,7 @@ export async function listProducts(opts: { q?: string; category?: string; limit?
     const { data, error } = await query;
     if (!error && data) return data.map(mapProduct);
   }
+  if (opts.country || opts.verified || opts.businessType) return [];
   const needle = q.toLowerCase();
   return sample.products
     .filter((p) => !opts.category || p.category === opts.category)
@@ -148,7 +188,7 @@ const isUuid = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
 export async function getProduct(id: string): Promise<ProductVM | null> {
   if (isUuid(id) && supabaseConfigured) {
     const sb = await createClient();
-    const { data } = await sb.from("products").select(productSelect).eq("id", id).maybeSingle();
+    const { data } = await sb.from("products").select(productSelect).eq("id", id).eq("company.status", "active").maybeSingle();
     return data ? mapProduct(data) : null;
   }
   const p = sample.getProduct(id);
@@ -157,7 +197,7 @@ export async function getProduct(id: string): Promise<ProductVM | null> {
 
 // ---------- suppliers ----------
 const companySelect =
-  "id,legal_name,trade_name_en,trade_name_ar,business_type,city,description_en,description_ar,country:countries(name_en,name_ar),products(title_en,title_ar,status)";
+  "id,legal_name,trade_name_en,trade_name_ar,business_type,city,country_code,description_en,description_ar,logo_url,verification_level,year_founded,employees,completeness_score,country:countries!companies_country_code_fkey(name_en,name_ar),products(title_en,title_ar,status,category_id)";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapCompany(c: any): SupplierVM {
@@ -172,21 +212,42 @@ function mapCompany(c: any): SupplierVM {
     country: both(c.country?.name_en, c.country?.name_ar),
     about: both(c.description_en, c.description_ar),
     sample: false,
+    logo: c.logo_url ?? null,
+    verified: verifiedLevels.includes(c.verification_level),
+    year: c.year_founded ?? null,
+    employees: c.employees ?? null,
+    countryCode: c.country_code ?? null,
   };
 }
 
-export async function listSuppliers(opts: { q?: string; limit?: number } = {}): Promise<SupplierVM[]> {
+export async function listSuppliers(opts: ListOpts = {}): Promise<SupplierVM[]> {
   const q = clean(opts.q ?? "");
   if (supabaseConfigured) {
     const sb = await createClient();
-    let query = sb.from("companies").select(companySelect).eq("status", "active").in("kind", ["seller", "both"]).order("created_at", { ascending: false });
+    let query = sb
+      .from("companies")
+      .select(companySelect)
+      .eq("status", "active")
+      .in("kind", ["seller", "both"])
+      .order("completeness_score", { ascending: false })
+      .order("created_at", { ascending: false });
+    if (opts.country) query = query.eq("country_code", opts.country);
+    if (opts.businessType) query = query.eq("business_type", opts.businessType);
+    if (opts.verified) query = query.in("verification_level", verifiedLevels);
     if (q) query = query.or(`legal_name.ilike.%${q}%,trade_name_en.ilike.%${q}%,trade_name_ar.ilike.%${q}%,city.ilike.%${q}%`);
     if (opts.limit) query = query.limit(opts.limit);
     const { data, error } = await query;
-    if (!error && data && (data.length || q)) {
-      if (data.length) return data.map(mapCompany);
+    if (!error && data) {
+      let rows = data;
+      if (opts.category) {
+        const cat = (await getCategories()).find((c) => c.slug === opts.category);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        rows = rows.filter((c: any) => (c.products ?? []).some((p: any) => p.status === "published" && p.category_id === cat?.id));
+      }
+      if (rows.length) return rows.map(mapCompany);
     }
   }
+  if (opts.country || opts.verified || opts.businessType || opts.category) return [];
   const needle = q.toLowerCase();
   return sample.suppliers
     .map(sampleSupplier)
@@ -214,7 +275,7 @@ export async function listRfqs(opts: { q?: string; limit?: number } = {}): Promi
     const sb = await createClient();
     let query = sb
       .from("rfqs")
-      .select("id,title,quantity,unit,created_at,country:countries(name_en,name_ar)")
+      .select("id,title,quantity,unit,created_at,country:countries!rfqs_destination_country_fkey(name_en,name_ar)")
       .eq("status", "open")
       .eq("visibility", "public")
       .order("created_at", { ascending: false });

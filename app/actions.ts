@@ -47,7 +47,7 @@ export async function signUpAction(_: FormState, f: FormData): Promise<FormState
     password,
     options: {
       data: { full_name: fullName, role: type, locale: lang },
-      emailRedirectTo: `${await siteOrigin()}/auth/callback?next=${encodeURIComponent(href(lang, "/account"))}`,
+      emailRedirectTo: `${await siteOrigin()}/auth/callback?next=${encodeURIComponent(href(lang, "/dashboard"))}`,
     },
   });
   if (error) return { error: error.message };
@@ -78,7 +78,7 @@ export async function signUpAction(_: FormState, f: FormData): Promise<FormState
   const freeMail = /@(gmail|yahoo|hotmail|outlook|live|icloud|aol|proton(mail)?|yandex|mail)\./i.test(email);
   await track("signup_completed", { role: type, country, email_domain_type: freeMail ? "free" : "company", locale: lang, company_id: company.id }, user.id);
 
-  if (data.session) redirect(href(lang, "/account"));
+  if (data.session) redirect(href(lang, "/dashboard"));
   return { ok: "checkEmail" };
 }
 
@@ -95,7 +95,7 @@ export async function signInAction(_: FormState, f: FormData): Promise<FormState
   }
   await track("login_succeeded", { method: "email", locale: lang }, data.user?.id);
   const next = str(f, "next");
-  redirect(next.startsWith("/") && !next.startsWith("//") ? next : href(lang, "/account"));
+  redirect(next.startsWith("/") && !next.startsWith("//") ? next : href(lang, "/dashboard"));
 }
 
 export async function signOutAction(f: FormData) {
@@ -172,14 +172,39 @@ export async function postRequestAction(_: FormState, f: FormData): Promise<Form
     quantity,
     unit,
     destination_country: str(f, "country") || null,
+    destination_port: str(f, "port") || null,
+    target_price: Number(str(f, "targetPrice")) > 0 ? Number(str(f, "targetPrice")) : null,
+    currency: str(f, "currency") || "USD",
+    incoterm: ["EXW", "FCA", "FOB", "CFR", "CIF", "DAP", "DDP"].includes(str(f, "incoterm")) ? str(f, "incoterm") : null,
+    deadline: /^\d{4}-\d{2}-\d{2}$/.test(str(f, "deadline")) ? str(f, "deadline") : null,
+    recurrence: ["one_off", "monthly", "quarterly", "yearly"].includes(str(f, "recurrence")) ? str(f, "recurrence") : "one_off",
   }).select("id").single();
   if (error) return { error: error.message };
+
+  // Match suppliers that sell in this category and tell them about the request.
+  if (cat?.id) {
+    const { data: sellers } = await admin
+      .from("products")
+      .select("company_id,companies!inner(status)")
+      .eq("category_id", cat.id)
+      .eq("status", "published")
+      .eq("companies.status", "active")
+      .neq("company_id", acc.company.id)
+      .limit(500);
+    const ids = [...new Set((sellers ?? []).map((x) => x.company_id as string))].slice(0, 100);
+    if (ids.length) {
+      await admin.from("rfq_recipients").insert(ids.map((seller_company_id) => ({ rfq_id: rfq.id, seller_company_id, notified_at: new Date().toISOString() }))).then(() => null, () => null);
+      const { data: members } = await admin.from("company_members").select("user_id").in("company_id", ids);
+      const users = [...new Set((members ?? []).map((m) => m.user_id as string))];
+      if (users.length) await admin.from("notifications").insert(users.map((user_id) => ({ user_id, type: "new_rfq", payload: { rfq_id: rfq.id, title } }))).then(() => null, () => null);
+    }
+  }
   await track(
     "rfq_created",
     { rfq_id: rfq.id, category_id: cat?.id ?? null, quantity, unit, destination_country: str(f, "country") || null, company_id: acc.company.id, locale: lang },
     acc.userId,
   );
-  return { ok: "requestPosted" };
+  redirect(`${href(lang, `/dashboard/requests/${rfq.id}`)}`);
 }
 
 // ---------------- Cookie consent ----------------
