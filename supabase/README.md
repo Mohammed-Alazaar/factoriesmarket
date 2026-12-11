@@ -4,6 +4,7 @@ Run in the Supabase SQL Editor, in order:
 
 1. `001_schema.sql` — all tables, enums, triggers and row-level security (from the build plan).
 2. `002_seed_and_public.sql` — countries, the 12 starter categories, and the rule that lets the site list open public buying requests.
+3. `003_grants_and_rfq_fix.sql` — table permissions for the API roles, and a fix for a policy loop between rfqs and rfq_recipients.
 
 Then in Supabase → Authentication → URL Configuration set **Site URL** to the live site and add `<site>/**` to **Redirect URLs**, so email confirmation links come back to the site.
 
