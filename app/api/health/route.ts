@@ -9,8 +9,8 @@ export async function GET() {
   const sb = await createClient();
   const out: Record<string, unknown> = { configured: true };
   for (const table of ["countries", "categories", "products", "companies", "rfqs"]) {
-    const { count, error } = await sb.from(table).select("*", { count: "exact", head: true });
-    out[table] = error ? { error: error.message, code: error.code } : { count };
+    const { data, error, status } = await sb.from(table).select("*").limit(50);
+    out[table] = error ? { status, error: error.message, code: error.code, hint: error.hint } : { status, rows: data?.length ?? 0 };
   }
   return NextResponse.json(out);
 }
