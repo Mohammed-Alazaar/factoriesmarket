@@ -1,0 +1,108 @@
+import Link from "next/link";
+import Box from "@/components/Box";
+import CategoryList from "@/components/CategoryList";
+import PreviewForm from "@/components/PreviewForm";
+import ProductCard from "@/components/ProductCard";
+import { buyingRequests, products, suppliers, t } from "@/lib/data";
+import { getDict, href, type Lang } from "@/lib/i18n";
+
+export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
+  const lang = (await params).lang as Lang;
+  const d = getDict(lang);
+  const L = (p: string) => href(lang, p);
+
+  return (
+    <>
+      <div className="hero">
+        <CategoryList lang={lang} />
+        <div className="banner">
+          <h2>{d.bannerTitle}</h2>
+          <p>{d.bannerText}</p>
+          <div className="actions">
+            <Link className="a1" href={L("/products")}>{d.bannerBuyers}</Link>
+            <Link className="a2" href={L("/join")}>{d.bannerSuppliers}</Link>
+          </div>
+          <span className="crates" aria-hidden="true">
+            <svg width="180" height="180" viewBox="0 0 64 64">
+              <rect x="10" y="8" width="14" height="48" fill="#fff" />
+              <rect x="27" y="8" width="27" height="14" fill="#fff" />
+              <rect x="27" y="25" width="17" height="14" fill="#fff" />
+              <rect x="40" y="42" width="14" height="14" fill="#fff" />
+            </svg>
+          </span>
+        </div>
+        <div className="side">
+          <div className="box box-body form">
+            <strong style={{ fontSize: 14 }}>{d.welcomeBox}</strong>
+            <Link href={L("/sign-in")} className="btn btn-navy">{d.signIn}</Link>
+            <Link href={L("/join")} className="btn btn-outline">{d.joinFree}</Link>
+          </div>
+          <div className="box box-body" style={{ flex: 1 }}>
+            <PreviewForm done={d.formNotSaved}>
+              <strong style={{ fontSize: 14 }}>{d.postRequestTitle}</strong>
+              <label>
+                {d.productName}
+                <input type="text" name="product" required />
+              </label>
+              <label>
+                {d.quantity}
+                <input type="text" name="quantity" />
+              </label>
+              <button type="submit" className="btn btn-orange">{d.submitRequest}</button>
+            </PreviewForm>
+          </div>
+        </div>
+      </div>
+
+      <Box title={d.newProducts} more={<Link href={L("/products")}>{d.more}</Link>}>
+        <div className="grid">
+          {products.slice(0, 6).map((p) => (
+            <ProductCard key={p.id} p={p} lang={lang} d={d} />
+          ))}
+        </div>
+      </Box>
+
+      <div className="row">
+        <Box title={d.featuredManufacturers} more={<Link href={L("/suppliers")}>{d.more}</Link>} style={{ flex: "999 1 600px", minWidth: 0 }}>
+          <div className="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{d.company}</th>
+                  <th scope="col">{d.mainProducts}</th>
+                  <th scope="col">{d.location}</th>
+                  <th scope="col"><span className="sr">{d.contactNow}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {suppliers.slice(0, 5).map((s) => (
+                  <tr key={s.id}>
+                    <td>
+                      <Link href={L(`/suppliers/${s.id}`)} style={{ fontWeight: "bold" }}>{t(s.name, lang)}</Link>
+                      <div className="muted" style={{ marginTop: 2 }}>{t(s.type, lang)}</div>
+                    </td>
+                    <td>{t(s.products, lang)}</td>
+                    <td className="nowrap">{t(s.city, lang)}, {t(s.country, lang)}</td>
+                    <td className="end"><Link href={L(`/suppliers/${s.id}`)} className="btn-sm">{d.contactNow}</Link></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Box>
+        <Box title={d.latestRequests} more={<Link href={L("/buying-requests")}>{d.more}</Link>} style={{ flex: "1 1 320px" }}>
+          <ul className="rfq">
+            {buyingRequests.slice(0, 6).map((r) => (
+              <li key={r.id}>
+                <Link href={L("/buying-requests")}>{t(r.what, lang)}</Link>
+                <div className="muted" style={{ marginTop: 3 }}>
+                  {t(r.qty, lang)} · {t(r.country, lang)} · {t(r.date, lang)}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Box>
+      </div>
+    </>
+  );
+}
