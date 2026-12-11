@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getSupplier, t, type Product } from "@/lib/data";
+import { t, type ProductVM } from "@/lib/db";
 import { href, type Dict, type Lang } from "@/lib/i18n";
 import { CrateMark } from "./Logo";
 
@@ -13,16 +13,21 @@ export function ProductThumb() {
   );
 }
 
-export default function ProductCard({ p, lang, d }: { p: Product; lang: Lang; d: Dict }) {
-  const s = getSupplier(p.supplierId);
+export function SampleTag({ show, d }: { show: boolean; d: Dict }) {
+  return show ? <span className="tag">{d.sampleTag}</span> : null;
+}
+
+export default function ProductCard({ p, lang, d }: { p: ProductVM; lang: Lang; d: Dict }) {
   return (
     <Link href={href(lang, `/products/${p.id}`)} className="card">
       <ProductThumb />
       <span className="name">{t(p.name, lang)}</span>
-      <span className="muted">
-        {d.moq}: {t(p.moq, lang)}
-      </span>
-      {s && <span className="muted">{t(s.country, lang)}</span>}
+      {t(p.moq, lang) && (
+        <span className="muted">
+          {d.moq}: {t(p.moq, lang)}
+        </span>
+      )}
+      {p.supplier && <span className="muted">{t(p.supplier.country, lang)}</span>}
     </Link>
   );
 }

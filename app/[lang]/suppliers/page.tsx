@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Box from "@/components/Box";
-import { suppliers, t } from "@/lib/data";
+import { SampleTag } from "@/components/ProductCard";
+import { listSuppliers, t } from "@/lib/db";
 import { getDict, href, type Lang } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
@@ -17,11 +18,8 @@ export default async function SuppliersPage({
   const lang = (await params).lang as Lang;
   const { q = "" } = await searchParams;
   const d = getDict(lang);
-  const needle = q.trim().toLowerCase();
-  const list = suppliers.filter((s) =>
-    !needle ||
-    [s.name.en, s.name.ar, s.products.en, s.products.ar, s.country.en, s.country.ar, s.city.en, s.city.ar].join(" ").toLowerCase().includes(needle),
-  );
+  const needle = q.trim();
+  const list = await listSuppliers({ q });
 
   return (
     <>
@@ -49,10 +47,11 @@ export default async function SuppliersPage({
                 <tr key={s.id}>
                   <td>
                     <Link href={href(lang, `/suppliers/${s.id}`)} style={{ fontWeight: "bold" }}>{t(s.name, lang)}</Link>
+                    <SampleTag show={s.sample} d={d} />
                     <div className="muted" style={{ marginTop: 2 }}>{t(s.type, lang)}</div>
                   </td>
                   <td>{t(s.products, lang)}</td>
-                  <td className="nowrap">{t(s.city, lang)}, {t(s.country, lang)}</td>
+                  <td className="nowrap">{[t(s.city, lang), t(s.country, lang)].filter(Boolean).join(", ")}</td>
                   <td className="end"><Link href={href(lang, `/suppliers/${s.id}`)} className="btn-sm">{d.contactNow}</Link></td>
                 </tr>
               ))}

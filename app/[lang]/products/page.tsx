@@ -2,7 +2,7 @@ import Link from "next/link";
 import Box from "@/components/Box";
 import CategoryList from "@/components/CategoryList";
 import ProductCard from "@/components/ProductCard";
-import { getCategory, getSupplier, products, t } from "@/lib/data";
+import { getCategories, listProducts, t } from "@/lib/db";
 import { getDict, href, type Lang } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
@@ -19,18 +19,9 @@ export default async function ProductsPage({
   const lang = (await params).lang as Lang;
   const { q = "", category } = await searchParams;
   const d = getDict(lang);
-  const cat = category ? getCategory(category) : undefined;
-  const needle = q.trim().toLowerCase();
-
-  const list = products.filter((p) => {
-    if (cat && p.category !== cat.slug) return false;
-    if (!needle) return true;
-    const s = getSupplier(p.supplierId);
-    const hay = [p.name.en, p.name.ar, p.description.en, p.description.ar, s?.name.en, s?.name.ar, s?.country.en, s?.country.ar]
-      .join(" ")
-      .toLowerCase();
-    return hay.includes(needle);
-  });
+  const cat = category ? (await getCategories()).find((c) => c.slug === category) : undefined;
+  const needle = q.trim();
+  const list = await listProducts({ q, category: cat?.slug });
 
   const title = cat ? t(cat.name, lang) : d.allProducts;
 

@@ -1,0 +1,10 @@
+# Database setup
+
+Run in the Supabase SQL Editor, in order:
+
+1. `001_schema.sql` — all tables, enums, triggers and row-level security (from the build plan).
+2. `002_seed_and_public.sql` — countries, the 12 starter categories, and the rule that lets the site list open public buying requests.
+
+Then in Supabase → Authentication → URL Configuration set **Site URL** to the live site and add `<site>/**` to **Redirect URLs**, so email confirmation links come back to the site.
+
+Keys live in Vercel environment variables (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`), never in the code.

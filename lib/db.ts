@@ -1,0 +1,253 @@
+// Data access for pages. Reads from Supabase when it is configured and has data;
+// otherwise falls back to the sample listings in lib/data.ts so the site never looks empty.
+import { cache } from "react";
+import * as sample from "./data";
+import type { Lang } from "./i18n";
+import { createClient, supabaseConfigured } from "./supabase/server";
+
+export type T = { en: string; ar: string };
+const both = (en?: string | null, ar?: string | null): T => ({ en: en || ar || "", ar: ar || en || "" });
+
+export type ProductVM = {
+  id: string;
+  name: T;
+  categorySlug: string;
+  moq: T;
+  description: T;
+  supplier: { id: string; name: T; city: T; country: T } | null;
+  sample: boolean;
+};
+export type SupplierVM = { id: string; name: T; type: T; products: T; city: T; country: T; about: T; sample: boolean };
+export type RfqVM = { id: string; what: T; qty: T; country: T; date: T; sample: boolean };
+export type CategoryVM = { id: string | null; slug: string; name: T };
+
+export const units: Record<string, T> = {
+  pcs: { en: "pcs", ar: "قطعة" },
+  units: { en: "units", ar: "وحدة" },
+  sets: { en: "sets", ar: "طقم" },
+  cartons: { en: "cartons", ar: "كرتونة" },
+  kg: { en: "kg", ar: "كغ" },
+  tons: { en: "tons", ar: "طن" },
+  m: { en: "m", ar: "م" },
+  m2: { en: "m²", ar: "م²" },
+  liters: { en: "liters", ar: "لتر" },
+  containers: { en: "containers", ar: "حاوية" },
+};
+
+const businessTypes: Record<string, T> = {
+  manufacturer: { en: "Manufacturer", ar: "مصنع" },
+  trading_company: { en: "Trading Company", ar: "شركة تجارية" },
+  manufacturer_and_trader: { en: "Manufacturer & Trader", ar: "مصنع وتاجر" },
+  agent: { en: "Agent", ar: "وكيل" },
+  service_provider: { en: "Service Provider", ar: "مزود خدمات" },
+};
+
+function fmtQty(n: number | string | null, unit: string | null): T {
+  if (n === null || n === undefined || n === "") return { en: "", ar: "" };
+  const num = Number(n);
+  const u = (unit && units[unit]) || { en: unit || "", ar: unit || "" };
+  return {
+    en: `${num.toLocaleString("en-US")} ${u.en}`.trim(),
+    ar: `${num.toLocaleString("en-US")} ${u.ar}`.trim(),
+  };
+}
+
+function fmtDate(iso: string): T {
+  const d = new Date(iso);
+  return {
+    en: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+    ar: d.toLocaleDateString("ar", { month: "long", day: "numeric", numberingSystem: "latn" } as Intl.DateTimeFormatOptions),
+  };
+}
+
+const clean = (q: string) => q.replace(/[,()%*\\]/g, " ").trim();
+
+// ---------- sample fallbacks ----------
+function sampleProduct(p: sample.Product): ProductVM {
+  const s = sample.getSupplier(p.supplierId);
+  return {
+    id: p.id,
+    name: p.name,
+    categorySlug: p.category,
+    moq: p.moq,
+    description: p.description,
+    supplier: s ? { id: s.id, name: s.name, city: s.city, country: s.country } : null,
+    sample: true,
+  };
+}
+const sampleSupplier = (s: sample.Supplier): SupplierVM => ({ ...s, sample: true });
+const sampleRfq = (r: sample.BuyingRequest): RfqVM => ({ ...r, sample: true });
+
+// ---------- categories ----------
+export const getCategories = cache(async (): Promise<CategoryVM[]> => {
+  if (supabaseConfigured) {
+    const sb = await createClient();
+    const { data } = await sb.from("categories").select("id,slug,name_en,name_ar").eq("level", 1).order("sort_order");
+    if (data?.length) return data.map((c) => ({ id: c.id, slug: c.slug, name: both(c.name_en, c.name_ar) }));
+  }
+  return sample.categories.map((c) => ({ id: null, slug: c.slug, name: c.name }));
+});
+
+// ---------- products ----------
+const productSelect =
+  "id,title_en,title_ar,description_en,description_ar,moq,moq_unit,category:categories(slug),company:companies(id,legal_name,trade_name_en,trade_name_ar,city,country:countries(name_en,name_ar))";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapProduct(r: any): ProductVM {
+  const c = r.company;
+  return {
+    id: r.id,
+    name: both(r.title_en, r.title_ar),
+    categorySlug: r.category?.slug ?? "",
+    moq: fmtQty(r.moq, r.moq_unit),
+    description: both(r.description_en, r.description_ar),
+    supplier: c
+      ? {
+          id: c.id,
+          name: both(c.trade_name_en || c.legal_name, c.trade_name_ar || c.legal_name),
+          city: both(c.city, c.city),
+          country: both(c.country?.name_en, c.country?.name_ar),
+        }
+      : null,
+    sample: false,
+  };
+}
+
+const dbHasProducts = cache(async () => {
+  if (!supabaseConfigured) return false;
+  const sb = await createClient();
+  const { count, error } = await sb.from("products").select("id", { count: "exact", head: true }).eq("status", "published");
+  return !error && (count ?? 0) > 0;
+});
+
+export async function listProducts(opts: { q?: string; category?: string; limit?: number } = {}): Promise<ProductVM[]> {
+  const q = clean(opts.q ?? "");
+  if (await dbHasProducts()) {
+    const sb = await createClient();
+    let query = sb.from("products").select(productSelect).eq("status", "published").order("published_at", { ascending: false });
+    if (opts.category) {
+      const cat = (await getCategories()).find((c) => c.slug === opts.category);
+      if (!cat?.id) return [];
+      query = query.eq("category_id", cat.id);
+    }
+    if (q) query = query.or(`title_en.ilike.%${q}%,title_ar.ilike.%${q}%,description_en.ilike.%${q}%,description_ar.ilike.%${q}%`);
+    if (opts.limit) query = query.limit(opts.limit);
+    const { data, error } = await query;
+    if (!error && data) return data.map(mapProduct);
+  }
+  const needle = q.toLowerCase();
+  return sample.products
+    .filter((p) => !opts.category || p.category === opts.category)
+    .map(sampleProduct)
+    .filter((p) => !needle || [p.name.en, p.name.ar, p.description.en, p.description.ar, p.supplier?.name.en, p.supplier?.name.ar].join(" ").toLowerCase().includes(needle))
+    .slice(0, opts.limit ?? 999);
+}
+
+const isUuid = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
+
+export async function getProduct(id: string): Promise<ProductVM | null> {
+  if (isUuid(id) && supabaseConfigured) {
+    const sb = await createClient();
+    const { data } = await sb.from("products").select(productSelect).eq("id", id).maybeSingle();
+    return data ? mapProduct(data) : null;
+  }
+  const p = sample.getProduct(id);
+  return p ? sampleProduct(p) : null;
+}
+
+// ---------- suppliers ----------
+const companySelect =
+  "id,legal_name,trade_name_en,trade_name_ar,business_type,city,description_en,description_ar,country:countries(name_en,name_ar),products(title_en,title_ar,status)";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapCompany(c: any): SupplierVM {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const prods = ((c.products ?? []) as any[]).filter((p) => p.status === "published").slice(0, 3);
+  return {
+    id: c.id,
+    name: both(c.trade_name_en || c.legal_name, c.trade_name_ar || c.legal_name),
+    type: businessTypes[c.business_type] ?? businessTypes.manufacturer,
+    products: { en: prods.map((p) => p.title_en || p.title_ar).join(", "), ar: prods.map((p) => p.title_ar || p.title_en).join("، ") },
+    city: both(c.city, c.city),
+    country: both(c.country?.name_en, c.country?.name_ar),
+    about: both(c.description_en, c.description_ar),
+    sample: false,
+  };
+}
+
+export async function listSuppliers(opts: { q?: string; limit?: number } = {}): Promise<SupplierVM[]> {
+  const q = clean(opts.q ?? "");
+  if (supabaseConfigured) {
+    const sb = await createClient();
+    let query = sb.from("companies").select(companySelect).eq("status", "active").in("kind", ["seller", "both"]).order("created_at", { ascending: false });
+    if (q) query = query.or(`legal_name.ilike.%${q}%,trade_name_en.ilike.%${q}%,trade_name_ar.ilike.%${q}%,city.ilike.%${q}%`);
+    if (opts.limit) query = query.limit(opts.limit);
+    const { data, error } = await query;
+    if (!error && data && (data.length || q)) {
+      if (data.length) return data.map(mapCompany);
+    }
+  }
+  const needle = q.toLowerCase();
+  return sample.suppliers
+    .map(sampleSupplier)
+    .filter((s) => !needle || [s.name.en, s.name.ar, s.products.en, s.products.ar, s.country.en, s.country.ar, s.city.en, s.city.ar].join(" ").toLowerCase().includes(needle))
+    .slice(0, opts.limit ?? 999);
+}
+
+export async function getSupplier(id: string): Promise<{ supplier: SupplierVM; products: ProductVM[] } | null> {
+  if (isUuid(id) && supabaseConfigured) {
+    const sb = await createClient();
+    const { data } = await sb.from("companies").select(companySelect).eq("id", id).maybeSingle();
+    if (!data) return null;
+    const { data: prods } = await sb.from("products").select(productSelect).eq("company_id", id).eq("status", "published");
+    return { supplier: mapCompany(data), products: (prods ?? []).map(mapProduct) };
+  }
+  const s = sample.getSupplier(id);
+  if (!s) return null;
+  return { supplier: sampleSupplier(s), products: sample.products.filter((p) => p.supplierId === s.id).map(sampleProduct) };
+}
+
+// ---------- buying requests ----------
+export async function listRfqs(opts: { q?: string; limit?: number } = {}): Promise<RfqVM[]> {
+  const q = clean(opts.q ?? "");
+  if (supabaseConfigured) {
+    const sb = await createClient();
+    let query = sb
+      .from("rfqs")
+      .select("id,title,quantity,unit,created_at,country:countries(name_en,name_ar)")
+      .eq("status", "open")
+      .eq("visibility", "public")
+      .order("created_at", { ascending: false });
+    if (q) query = query.ilike("title", `%${q}%`);
+    if (opts.limit) query = query.limit(opts.limit);
+    const { data, error } = await query;
+    if (!error && data?.length) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return data.map((r: any) => ({
+        id: r.id,
+        what: both(r.title, r.title),
+        qty: fmtQty(r.quantity, r.unit),
+        country: both(r.country?.name_en, r.country?.name_ar),
+        date: fmtDate(r.created_at),
+        sample: false,
+      }));
+    }
+  }
+  const needle = q.toLowerCase();
+  return sample.buyingRequests
+    .map(sampleRfq)
+    .filter((r) => !needle || [r.what.en, r.what.ar, r.country.en, r.country.ar].join(" ").toLowerCase().includes(needle))
+    .slice(0, opts.limit ?? 999);
+}
+
+// ---------- countries ----------
+export const getCountries = cache(async (): Promise<{ code: string; name: T }[]> => {
+  if (supabaseConfigured) {
+    const sb = await createClient();
+    const { data } = await sb.from("countries").select("code,name_en,name_ar").order("name_en");
+    if (data?.length) return data.map((c) => ({ code: c.code, name: both(c.name_en, c.name_ar) }));
+  }
+  return [];
+});
+
+export const t = (v: T, lang: Lang) => v[lang];

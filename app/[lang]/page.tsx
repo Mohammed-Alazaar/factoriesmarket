@@ -1,15 +1,15 @@
 import Link from "next/link";
 import Box from "@/components/Box";
 import CategoryList from "@/components/CategoryList";
-import PreviewForm from "@/components/PreviewForm";
-import ProductCard from "@/components/ProductCard";
-import { buyingRequests, products, suppliers, t } from "@/lib/data";
+import ProductCard, { SampleTag } from "@/components/ProductCard";
+import { listProducts, listRfqs, listSuppliers, t } from "@/lib/db";
 import { getDict, href, type Lang } from "@/lib/i18n";
 
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
   const lang = (await params).lang as Lang;
   const d = getDict(lang);
   const L = (p: string) => href(lang, p);
+  const [products, suppliers, buyingRequests] = await Promise.all([listProducts({ limit: 6 }), listSuppliers({ limit: 5 }), listRfqs({ limit: 6 })]);
 
   return (
     <>
@@ -38,7 +38,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             <Link href={L("/join")} className="btn btn-outline">{d.joinFree}</Link>
           </div>
           <div className="box box-body" style={{ flex: 1 }}>
-            <PreviewForm done={d.formNotSaved}>
+            <form className="form" action={L("/post-request")} method="get">
               <strong style={{ fontSize: 14 }}>{d.postRequestTitle}</strong>
               <label>
                 {d.productName}
@@ -46,17 +46,17 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
               </label>
               <label>
                 {d.quantity}
-                <input type="text" name="quantity" />
+                <input type="number" name="quantity" min="1" />
               </label>
               <button type="submit" className="btn btn-orange">{d.submitRequest}</button>
-            </PreviewForm>
+            </form>
           </div>
         </div>
       </div>
 
       <Box title={d.newProducts} more={<Link href={L("/products")}>{d.more}</Link>}>
         <div className="grid">
-          {products.slice(0, 6).map((p) => (
+          {products.map((p) => (
             <ProductCard key={p.id} p={p} lang={lang} d={d} />
           ))}
         </div>
@@ -75,14 +75,15 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
                 </tr>
               </thead>
               <tbody>
-                {suppliers.slice(0, 5).map((s) => (
+                {suppliers.map((s) => (
                   <tr key={s.id}>
                     <td>
                       <Link href={L(`/suppliers/${s.id}`)} style={{ fontWeight: "bold" }}>{t(s.name, lang)}</Link>
+                      <SampleTag show={s.sample} d={d} />
                       <div className="muted" style={{ marginTop: 2 }}>{t(s.type, lang)}</div>
                     </td>
                     <td>{t(s.products, lang)}</td>
-                    <td className="nowrap">{t(s.city, lang)}, {t(s.country, lang)}</td>
+                    <td className="nowrap">{[t(s.city, lang), t(s.country, lang)].filter(Boolean).join(", ")}</td>
                     <td className="end"><Link href={L(`/suppliers/${s.id}`)} className="btn-sm">{d.contactNow}</Link></td>
                   </tr>
                 ))}
@@ -92,7 +93,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
         </Box>
         <Box title={d.latestRequests} more={<Link href={L("/buying-requests")}>{d.more}</Link>} style={{ flex: "1 1 320px" }}>
           <ul className="rfq">
-            {buyingRequests.slice(0, 6).map((r) => (
+            {buyingRequests.map((r) => (
               <li key={r.id}>
                 <Link href={L("/buying-requests")}>{t(r.what, lang)}</Link>
                 <div className="muted" style={{ marginTop: 3 }}>

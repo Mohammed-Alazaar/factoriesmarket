@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 // English lives at the root URLs ("/", "/products"), Arabic under "/ar".
 // Internally every page is app/[lang]/..., so root URLs are rewritten to /en.
-const sections = ["products", "suppliers", "buying-requests", "post-request", "join", "sign-in", "about"];
+const sections = ["products", "suppliers", "buying-requests", "post-request", "join", "sign-in", "about", "account"];
 
 const nextConfig: NextConfig = {
   async rewrites() {
