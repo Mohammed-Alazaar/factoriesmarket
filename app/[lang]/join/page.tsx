@@ -1,7 +1,11 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { signUpAction } from "@/app/actions";
+import ActionForm, { Submit } from "@/components/ActionForm";
 import Box from "@/components/Box";
-import PreviewForm from "@/components/PreviewForm";
-import { getDict, href, type Lang } from "@/lib/i18n";
+import CountrySelect from "@/components/CountrySelect";
+import { getAccount } from "@/lib/account";
+import { formMessages, getDict, href, type Lang } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return { title: getDict((await params).lang as Lang).joinFree };
@@ -10,33 +14,42 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function JoinPage({ params }: { params: Promise<{ lang: string }> }) {
   const lang = (await params).lang as Lang;
   const d = getDict(lang);
+  if (await getAccount()) redirect(href(lang, "/account"));
   return (
     <Box as="h1" title={d.joinTitle} style={{ maxWidth: 560, width: "100%", alignSelf: "center" }}>
       <div className="box-body">
         <p style={{ marginTop: 0 }}>{d.joinIntro}</p>
-        <PreviewForm done={d.formNotSaved}>
+        <ActionForm action={signUpAction} messages={formMessages(d)} lang={lang} hideOnSuccess>
           <fieldset style={{ border: 0, padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
             <legend style={{ color: "#555", marginBottom: 4 }}>{d.accountType}</legend>
             <label className="radio"><input type="radio" name="type" value="buyer" defaultChecked /> {d.iAmBuyer}</label>
             <label className="radio"><input type="radio" name="type" value="supplier" /> {d.iAmSupplier}</label>
           </fieldset>
           <label>
+            {d.fullName}
+            <input type="text" name="fullName" required autoComplete="name" />
+          </label>
+          <label>
             {d.companyName}
-            <input type="text" name="company" required />
+            <input type="text" name="company" required autoComplete="organization" />
+          </label>
+          <label>
+            {d.country}
+            <CountrySelect lang={lang} d={d} required />
           </label>
           <label>
             {d.email}
-            <input type="email" name="email" required />
+            <input type="email" name="email" required autoComplete="email" />
           </label>
           <label>
             {d.password}
-            <input type="password" name="password" required minLength={8} />
+            <input type="password" name="password" required minLength={8} autoComplete="new-password" />
           </label>
-          <button type="submit" className="btn btn-navy">{d.createAccount}</button>
+          <Submit label={d.createAccount} busy={d.working} />
           <p className="muted" style={{ margin: 0 }}>
             <Link href={href(lang, "/sign-in")}>{d.signIn}</Link>
           </p>
-        </PreviewForm>
+        </ActionForm>
       </div>
     </Box>
   );

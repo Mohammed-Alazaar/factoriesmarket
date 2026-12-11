@@ -1,19 +1,38 @@
 import Link from "next/link";
+import { signOutAction } from "@/app/actions";
+import { getAccount } from "@/lib/account";
 import { href, type Dict, type Lang } from "@/lib/i18n";
 import { CrateMark } from "./Logo";
 import LangSwitch from "./LangSwitch";
 import SearchBar from "./SearchBar";
 
-export default function SiteHeader({ lang, d }: { lang: Lang; d: Dict }) {
+export default async function SiteHeader({ lang, d }: { lang: Lang; d: Dict }) {
   const base = lang === "en" ? "" : "/ar";
+  const acc = await getAccount();
   return (
     <>
       <div className="topbar">
         <div className="wrap">
-          <span>{d.welcome}</span>
-          <Link href={href(lang, "/sign-in")}>{d.signIn}</Link>
-          <span className="sep">|</span>
-          <Link href={href(lang, "/join")}>{d.joinFree}</Link>
+          {acc ? (
+            <span className="acct">
+              <span>
+                {d.hello}, {acc.fullName || acc.email}
+              </span>
+              <Link href={href(lang, "/account")}>{d.myAccount}</Link>
+              <span className="sep">|</span>
+              <form action={signOutAction}>
+                <input type="hidden" name="lang" value={lang} />
+                <button type="submit" className="linkbtn">{d.signOut}</button>
+              </form>
+            </span>
+          ) : (
+            <>
+              <span>{d.welcome}</span>
+              <Link href={href(lang, "/sign-in")}>{d.signIn}</Link>
+              <span className="sep">|</span>
+              <Link href={href(lang, "/join")}>{d.joinFree}</Link>
+            </>
+          )}
           <nav aria-label="Top">
             <Link href={href(lang, "/buying-requests")}>{d.buyerCenter}</Link>
             <Link href={href(lang, "/join")}>{d.supplierCenter}</Link>
@@ -22,7 +41,7 @@ export default function SiteHeader({ lang, d }: { lang: Lang; d: Dict }) {
           </nav>
         </div>
       </div>
-      <div className="notice">{d.previewNotice}</div>
+      <div className="notice">{d.previewNotice2}</div>
       <header className="header">
         <div className="wrap">
           <Link href={href(lang, "/")} className="logo" aria-label="Factories Market">

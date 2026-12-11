@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Box from "@/components/Box";
-import { buyingRequests, t } from "@/lib/data";
+import { SampleTag } from "@/components/ProductCard";
+import { listRfqs, t } from "@/lib/db";
 import { getDict, href, type Lang } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
@@ -17,8 +18,7 @@ export default async function RequestsPage({
   const lang = (await params).lang as Lang;
   const { q = "" } = await searchParams;
   const d = getDict(lang);
-  const needle = q.trim().toLowerCase();
-  const list = buyingRequests.filter((r) => !needle || [r.what.en, r.what.ar, r.country.en, r.country.ar].join(" ").toLowerCase().includes(needle));
+  const list = await listRfqs({ q });
 
   return (
     <>
@@ -42,7 +42,7 @@ export default async function RequestsPage({
               <tbody>
                 {list.map((r) => (
                   <tr key={r.id}>
-                    <td>{t(r.what, lang)}</td>
+                    <td>{t(r.what, lang)}<SampleTag show={r.sample} d={d} /></td>
                     <td className="nowrap">{t(r.qty, lang)}</td>
                     <td className="nowrap">{t(r.country, lang)}</td>
                     <td className="nowrap muted">{t(r.date, lang)}</td>

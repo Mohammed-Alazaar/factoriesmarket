@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { categories, t } from "@/lib/data";
+import { getCategories, t } from "@/lib/db";
 import { href, type Lang } from "@/lib/i18n";
 
-export default function CategoryList({ lang, active, className = "catlist" }: { lang: Lang; active?: string; className?: string }) {
+export default async function CategoryList({ lang, active, className = "catlist" }: { lang: Lang; active?: string; className?: string }) {
+  const categories = await getCategories();
   return (
     <ul className={className}>
       {categories.map((c) => (

@@ -1,32 +1,38 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { signInAction } from "@/app/actions";
+import ActionForm, { Submit } from "@/components/ActionForm";
 import Box from "@/components/Box";
-import PreviewForm from "@/components/PreviewForm";
-import { getDict, href, type Lang } from "@/lib/i18n";
+import { getAccount } from "@/lib/account";
+import { formMessages, getDict, href, type Lang } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return { title: getDict((await params).lang as Lang).signIn };
 }
 
-export default async function SignInPage({ params }: { params: Promise<{ lang: string }> }) {
+export default async function SignInPage({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ next?: string }> }) {
   const lang = (await params).lang as Lang;
+  const { next = "" } = await searchParams;
   const d = getDict(lang);
+  if (await getAccount()) redirect(href(lang, "/account"));
   return (
     <Box as="h1" title={d.signInTitle} style={{ maxWidth: 440, width: "100%", alignSelf: "center" }}>
       <div className="box-body">
-        <PreviewForm done={d.formNotSaved}>
+        <ActionForm action={signInAction} messages={formMessages(d)} lang={lang}>
+          <input type="hidden" name="next" value={next} />
           <label>
             {d.email}
-            <input type="email" name="email" required />
+            <input type="email" name="email" required autoComplete="email" />
           </label>
           <label>
             {d.password}
-            <input type="password" name="password" required />
+            <input type="password" name="password" required autoComplete="current-password" />
           </label>
-          <button type="submit" className="btn btn-navy">{d.signIn}</button>
+          <Submit label={d.signIn} busy={d.working} />
           <p className="muted" style={{ margin: 0 }}>
             {d.noAccount} <Link href={href(lang, "/join")}>{d.joinFree}</Link>
           </p>
-        </PreviewForm>
+        </ActionForm>
       </div>
     </Box>
   );

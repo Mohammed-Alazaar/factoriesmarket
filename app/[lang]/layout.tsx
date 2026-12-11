@@ -6,6 +6,9 @@ import SiteHeader from "@/components/SiteHeader";
 import { getDict, isLang, locales } from "@/lib/i18n";
 import "../globals.css";
 
+// Pages show the signed-in user and live listings, so render on each request.
+export const dynamic = "force-dynamic";
+
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
 }

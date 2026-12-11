@@ -130,3 +130,10 @@ dl.specs dd { margin: 0; }
   .grid { grid-template-columns: repeat(2, 1fr); }
   .hero .catlist { display: none; }
 }
+.err { background: #FBEEEE; border: 1px solid #E3B5B5; color: #8A1F1F; padding: 10px 12px; margin: 0; }
+.ok { margin: 0; }
+.btn[disabled] { opacity: .6; cursor: default; }
+.tag { display: inline-block; font-size: 11px; color: #6B5310; background: #FFF8E6; border: 1px solid #F0DDA8; padding: 0 4px; margin-inline-start: 6px; vertical-align: middle; }
+.acct { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.linkbtn { background: none; border: 0; padding: 0; font: inherit; color: #123A63; cursor: pointer; }
+.linkbtn:hover { color: #C4561A; text-decoration: underline; }
