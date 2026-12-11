@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAccount } from "@/lib/account";
+import { track } from "@/lib/analytics/server";
 import { href, isLang, type Lang } from "@/lib/i18n";
 import { createAdminClient, createClient, supabaseConfigured } from "@/lib/supabase/server";
 
@@ -74,6 +75,9 @@ export async function signUpAction(_: FormState, f: FormData): Promise<FormState
   await admin.from("profiles").update({ default_company_id: company.id, country_code: country }).eq("id", user.id);
   await admin.from("consent_log").insert({ user_id: user.id, consent_type: "terms", granted: true, policy_version: "2026-12" }).then(() => null, () => null);
 
+  const freeMail = /@(gmail|yahoo|hotmail|outlook|live|icloud|aol|proton(mail)?|yandex|mail)\./i.test(email);
+  await track("signup_completed", { role: type, country, email_domain_type: freeMail ? "free" : "company", locale: lang, company_id: company.id }, user.id);
+
   if (data.session) redirect(href(lang, "/account"));
   return { ok: "checkEmail" };
 }
@@ -83,8 +87,13 @@ export async function signInAction(_: FormState, f: FormData): Promise<FormState
   if (!supabaseConfigured) return { error: "notConfigured" };
   const lang = langOf(f);
   const sb = await createClient();
-  const { error } = await sb.auth.signInWithPassword({ email: str(f, "email").toLowerCase(), password: str(f, "password") });
-  if (error) return { error: error.message === "Email not confirmed" ? "emailNotConfirmed" : "badLogin" };
+  const { data, error } = await sb.auth.signInWithPassword({ email: str(f, "email").toLowerCase(), password: str(f, "password") });
+  if (error) {
+    const reason = error.message === "Email not confirmed" ? "emailNotConfirmed" : "badLogin";
+    await track("login_failed", { method: "email", failure_reason: reason, locale: lang });
+    return { error: reason };
+  }
+  await track("login_succeeded", { method: "email", locale: lang }, data.user?.id);
   const next = str(f, "next");
   redirect(next.startsWith("/") && !next.startsWith("//") ? next : href(lang, "/account"));
 }
@@ -112,7 +121,7 @@ export async function addProductAction(_: FormState, f: FormData): Promise<FormS
   const { data: cat } = await sb.from("categories").select("id").eq("slug", categorySlug).maybeSingle();
   if (!cat) return { error: "missingFields" };
 
-  const { error } = await sb.from("products").insert({
+  const { data: created, error } = await sb.from("products").insert({
     company_id: acc.company.id,
     category_id: cat.id,
     status: "published",
@@ -124,8 +133,13 @@ export async function addProductAction(_: FormState, f: FormData): Promise<FormS
     description_ar: str(f, "descAr") || null,
     moq: Number.isFinite(moq) && moq > 0 ? moq : null,
     moq_unit: str(f, "unit") || null,
-  });
+  }).select("id").single();
   if (error) return { error: error.message };
+  await track(
+    "product_created",
+    { product_id: created.id, category_id: cat.id, has_price: false, has_moq: Number.isFinite(moq) && moq > 0, photo_count: 0, has_arabic: Boolean(titleAr), company_id: acc.company.id, locale: lang },
+    acc.userId,
+  );
   return { ok: "productAdded" };
 }
 
@@ -147,7 +161,7 @@ export async function postRequestAction(_: FormState, f: FormData): Promise<Form
 
   // Inserted server-side for the signed-in member's company. The full buyer-profile gate comes in a later sprint.
   const admin = createAdminClient();
-  const { error } = await admin.from("rfqs").insert({
+  const { data: rfq, error } = await admin.from("rfqs").insert({
     buyer_company_id: acc.company.id,
     created_by: acc.userId,
     status: "open",
@@ -158,7 +172,22 @@ export async function postRequestAction(_: FormState, f: FormData): Promise<Form
     quantity,
     unit,
     destination_country: str(f, "country") || null,
-  });
+  }).select("id").single();
   if (error) return { error: error.message };
+  await track(
+    "rfq_created",
+    { rfq_id: rfq.id, category_id: cat?.id ?? null, quantity, unit, destination_country: str(f, "country") || null, company_id: acc.company.id, locale: lang },
+    acc.userId,
+  );
   return { ok: "requestPosted" };
+}
+
+// ---------------- Cookie consent ----------------
+export async function recordConsentAction(granted: boolean, lang: string) {
+  const acc = await getAccount();
+  if (acc && supabaseConfigured) {
+    const admin = createAdminClient();
+    await admin.from("consent_log").insert({ user_id: acc.userId, consent_type: "analytics", granted, policy_version: "2026-12" });
+  }
+  await track("consent_updated", { analytics: granted, policy_version: "2026-12", locale: lang }, granted ? acc?.userId : null);
 }

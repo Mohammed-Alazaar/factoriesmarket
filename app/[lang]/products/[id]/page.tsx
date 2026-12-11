@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Box from "@/components/Box";
 import { ProductThumb, SampleTag } from "@/components/ProductCard";
+import { TrackLink, TrackView } from "@/components/Track";
+import { getAccount } from "@/lib/account";
 import { getCategories, getProduct, t } from "@/lib/db";
 import { getDict, href, type Lang } from "@/lib/i18n";
 
@@ -19,9 +21,11 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
   const d = getDict(lang);
   const s = p.supplier;
   const cat = (await getCategories()).find((c) => c.slug === p.categorySlug);
+  const acc = await getAccount();
 
   return (
     <>
+      <TrackView event="product_viewed" props={{ product_id: p.id, seller_id: s?.id ?? null, category_slug: p.categorySlug, is_sample: p.sample }} />
       <div className="crumbs">
         <Link href={href(lang, "/")}>{d.home}</Link> › <Link href={href(lang, "/products")}>{d.products}</Link>
         {cat && (
@@ -48,7 +52,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
               </dl>
               {t(p.description, lang) && <p style={{ margin: 0, fontSize: 14, whiteSpace: "pre-line" }}>{t(p.description, lang)}</p>}
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                <Link href={href(lang, "/join")} className="btn btn-navy">{d.sendInquiry}</Link>
+                <TrackLink href={href(lang, acc ? "/account" : "/join")} event="contact_reveal_clicked" props={{ company_id: s?.id ?? null, product_id: p.id, gated: !acc, button: "send_inquiry" }} className="btn btn-navy">{d.sendInquiry}</TrackLink>
                 {s && <Link href={href(lang, `/suppliers/${s.id}`)} className="btn btn-outline">{d.viewSupplier}</Link>}
               </div>
               <p className="muted" style={{ margin: 0 }}>{d.inquiryNote}</p>

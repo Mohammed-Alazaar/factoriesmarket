@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import Box from "@/components/Box";
 import { CrateMark } from "@/components/Logo";
 import ProductCard, { SampleTag } from "@/components/ProductCard";
+import { TrackLink, TrackView } from "@/components/Track";
+import { getAccount } from "@/lib/account";
 import { getSupplier, t } from "@/lib/db";
 import { getDict, href, type Lang } from "@/lib/i18n";
 
@@ -19,10 +21,12 @@ export default async function SupplierPage({ params }: { params: Promise<{ lang:
   if (!r) notFound();
   const { supplier: s, products } = r;
   const d = getDict(lang);
+  const acc = await getAccount();
   const loc = [t(s.city, lang), t(s.country, lang)].filter(Boolean).join(", ");
 
   return (
     <>
+      <TrackView event="company_profile_viewed" props={{ company_id: s.id, is_sample: s.sample }} />
       <div className="crumbs">
         <Link href={href(lang, "/")}>{d.home}</Link> › <Link href={href(lang, "/suppliers")}>{d.manufacturers}</Link> › {t(s.name, lang)}
       </div>
@@ -39,7 +43,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ lang:
             <span className="muted">{[t(s.type, lang), loc].filter(Boolean).join(" · ")}</span>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            <Link href={href(lang, "/join")} className="btn btn-navy">{d.contactNow}</Link>
+            <TrackLink href={href(lang, acc ? "/account" : "/join")} event="contact_reveal_clicked" props={{ company_id: s.id, gated: !acc, button: "contact_now" }} className="btn btn-navy">{d.contactNow}</TrackLink>
           </div>
         </div>
       </section>

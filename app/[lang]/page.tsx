@@ -2,6 +2,7 @@ import Link from "next/link";
 import Box from "@/components/Box";
 import CategoryList from "@/components/CategoryList";
 import ProductCard, { SampleTag } from "@/components/ProductCard";
+import { TrackLink } from "@/components/Track";
 import { listProducts, listRfqs, listSuppliers, t } from "@/lib/db";
 import { getDict, href, type Lang } from "@/lib/i18n";
 
@@ -84,7 +85,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
                     </td>
                     <td>{t(s.products, lang)}</td>
                     <td className="nowrap">{[t(s.city, lang), t(s.country, lang)].filter(Boolean).join(", ")}</td>
-                    <td className="end"><Link href={L(`/suppliers/${s.id}`)} className="btn-sm">{d.contactNow}</Link></td>
+                    <td className="end"><TrackLink href={L(`/suppliers/${s.id}`)} event="contact_reveal_clicked" props={{ company_id: s.id, button: "home_table", gated: false }} className="btn-sm">{d.contactNow}</TrackLink></td>
                   </tr>
                 ))}
               </tbody>
