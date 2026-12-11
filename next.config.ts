@@ -2,10 +2,15 @@ import type { NextConfig } from "next";
 
 // English lives at the root URLs ("/", "/products"), Arabic under "/ar".
 // Internally every page is app/[lang]/..., so root URLs are rewritten to /en.
-const sections = ["products", "suppliers", "buying-requests", "post-request", "join", "sign-in", "about", "account"];
+const sections = ["products", "suppliers", "buying-requests", "post-request", "join", "sign-in", "about", "account", "dashboard", "admin"];
 
 const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true, // required by the PostHog proxy
+  experimental: {
+    // Product photos and logos are uploaded through server actions (Vercel allows up to 4.5 MB per request).
+    serverActions: { bodySizeLimit: "4mb" },
+  },
+  images: { unoptimized: true },
   async rewrites() {
     return {
       beforeFiles: [

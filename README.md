@@ -1,10 +1,12 @@
 # Factories Market
 
-First version (v1 preview) of factoriesmarket.com, a B2B marketplace that connects factories with business buyers.
+factoriesmarket.com, a B2B marketplace that connects factories with business buyers.
 
-- Next.js (App Router), English at `/` and Arabic (RTL) at `/ar`
-- Pages: home, products (search + category filter), product detail, manufacturers, supplier profile, buying requests, post a request, join, sign in, about
-- Listings are sample data in `lib/data.ts`; forms do not save yet. Supabase comes next.
+- Next.js (App Router), English at `/` and Arabic (RTL) at `/ar`; Supabase (database, auth, storage); PostHog (EU) analytics with cookie consent; hosted on Vercel.
+- Public site: home, products (search, category, supplier country, business type, verified only, price sort), product page (photos, prices, specs, inquiry form, save, report), manufacturer directory, supplier profile (capabilities, certificates, markets, reviews, verified badge), buying requests and their detail pages with a quote form, post a buying request.
+- Dashboard (`/dashboard`): overview and notifications, messages, leads pipeline (CRM: stages, value, notes, tasks, follow-ups), buying requests matched to the supplier's categories, quotes, products (photos, prices, supply details), statistics, buyer requests with quote comparison, saved items, deals and reviews, company profile, verification request, account settings.
+- Admin (`/admin`, for profiles with `is_admin`): overview, companies (status, verification, type), products, buying requests, users, verification requests, reports, reviews, demand insights (top and zero-result searches, supply vs demand by category) and categories.
+- Sample listings in `lib/data.ts` show only while the database has no real listings.
 
 ## Run locally
 
@@ -13,4 +15,4 @@ npm install
 npm run dev
 ```
 
-Copy `.env.example` to `.env.local` when Supabase is wired in. Never commit real keys.
+Copy `.env.example` to `.env.local` and fill in the Supabase keys. Never commit real keys. Database setup is in `supabase/README.md`.

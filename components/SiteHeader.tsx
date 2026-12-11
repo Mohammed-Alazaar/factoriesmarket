@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { signOutAction } from "@/app/actions";
 import { getAccount } from "@/lib/account";
-import { href, type Dict, type Lang } from "@/lib/i18n";
+import { unreadMessages } from "@/lib/dashdata";
+import { href, tr, type Dict, type Lang } from "@/lib/i18n";
 import { CrateMark } from "./Logo";
 import LangSwitch from "./LangSwitch";
 import SearchBar from "./SearchBar";
@@ -9,6 +10,7 @@ import SearchBar from "./SearchBar";
 export default async function SiteHeader({ lang, d }: { lang: Lang; d: Dict }) {
   const base = lang === "en" ? "" : "/ar";
   const acc = await getAccount();
+  const unread = acc?.company && process.env.SUPABASE_SERVICE_ROLE_KEY ? await unreadMessages(acc.company.id) : 0;
   return (
     <>
       <div className="topbar">
@@ -18,7 +20,14 @@ export default async function SiteHeader({ lang, d }: { lang: Lang; d: Dict }) {
               <span>
                 {d.hello}, {acc.fullName || acc.email}
               </span>
-              <Link href={href(lang, "/account")}>{d.myAccount}</Link>
+              <Link href={href(lang, "/dashboard")}>{tr(lang, "My Dashboard", "لوحة التحكم")}</Link>
+              {acc.company && (
+                <Link href={href(lang, "/dashboard/messages")}>
+                  {tr(lang, "Messages", "الرسائل")}
+                  {unread ? <> <span className="badge">{unread}</span></> : null}
+                </Link>
+              )}
+              {acc.isAdmin && <Link href={href(lang, "/admin")}>{tr(lang, "Admin", "الإدارة")}</Link>}
               <span className="sep">|</span>
               <form action={signOutAction}>
                 <input type="hidden" name="lang" value={lang} />
@@ -35,7 +44,7 @@ export default async function SiteHeader({ lang, d }: { lang: Lang; d: Dict }) {
           )}
           <nav aria-label="Top">
             <Link href={href(lang, "/buying-requests")}>{d.buyerCenter}</Link>
-            <Link href={href(lang, "/join")}>{d.supplierCenter}</Link>
+            <Link href={href(lang, acc ? "/dashboard" : "/join")}>{d.supplierCenter}</Link>
             <Link href={href(lang, "/about")}>{d.help}</Link>
             <LangSwitch lang={lang} label={d.otherLang} />
           </nav>

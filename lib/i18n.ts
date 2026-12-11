@@ -129,6 +129,7 @@ const en = {
   msg_productAdded: "Product published. It now appears on the site.",
   msg_requestPosted: "Your buying request is posted. Suppliers can now see it.",
   msg_genericError: "Something went wrong",
+  msg_notAllowed: "You can't do this with this account.",
   signInToPost: "Please sign in or join free to post a buying request.",
   accountTitle: "My Account",
   yourCompany: "Your company",
@@ -263,6 +264,7 @@ const ar: Dict = {
   msg_productAdded: "تم نشر المنتج، وهو يظهر الآن على الموقع.",
   msg_requestPosted: "تم نشر طلب الشراء، ويمكن للموردين رؤيته الآن.",
   msg_genericError: "حدث خطأ",
+  msg_notAllowed: "لا يمكنك القيام بذلك بهذا الحساب.",
   signInToPost: "يرجى تسجيل الدخول أو التسجيل مجاناً لنشر طلب شراء.",
   accountTitle: "حسابي",
   yourCompany: "شركتك",
@@ -293,3 +295,6 @@ export function formMessages(d: Dict): Record<string, string> {
   for (const [k, v] of Object.entries(d)) if (k.startsWith("msg_")) out[k.slice(4)] = v;
   return out;
 }
+
+/** Inline bilingual text for dashboard pages: tr(lang, "English", "العربية"). */
+export const tr = (lang: Lang, en: string, ar: string) => (lang === "ar" ? ar : en);

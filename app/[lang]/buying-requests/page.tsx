@@ -48,11 +48,11 @@ export default async function RequestsPage({
               <tbody>
                 {list.map((r) => (
                   <tr key={r.id}>
-                    <td>{t(r.what, lang)}<SampleTag show={r.sample} d={d} /></td>
+                    <td>{r.sample ? t(r.what, lang) : <Link href={href(lang, `/buying-requests/${r.id}`)} style={{ fontWeight: "bold" }}>{t(r.what, lang)}</Link>}<SampleTag show={r.sample} d={d} /></td>
                     <td className="nowrap">{t(r.qty, lang)}</td>
                     <td className="nowrap">{t(r.country, lang)}</td>
                     <td className="nowrap muted">{t(r.date, lang)}</td>
-                    <td className="end"><Link href={href(lang, "/join")} className="btn-sm">{d.quoteNow}</Link></td>
+                    <td className="end"><Link href={r.sample ? href(lang, "/join") : href(lang, `/buying-requests/${r.id}#quote`)} className="btn-sm">{d.quoteNow}</Link></td>
                   </tr>
                 ))}
               </tbody>

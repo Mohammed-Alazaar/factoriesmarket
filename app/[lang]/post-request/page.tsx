@@ -6,7 +6,8 @@ import CountrySelect from "@/components/CountrySelect";
 import UnitSelect from "@/components/UnitSelect";
 import { getAccount } from "@/lib/account";
 import { getCategories, t } from "@/lib/db";
-import { formMessages, getDict, href, type Lang } from "@/lib/i18n";
+import { formMessages, getDict, href, tr, type Lang } from "@/lib/i18n";
+import { currencies, incoterms } from "@/lib/labels";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return { title: getDict((await params).lang as Lang).postRequestTitle };
@@ -64,9 +65,42 @@ export default async function PostRequestPage({
                 <UnitSelect lang={lang} />
               </label>
             </div>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <label style={{ flex: "1 1 140px" }}>
+                {tr(lang, "Target price per unit (optional)", "السعر المستهدف للوحدة (اختياري)")}
+                <input type="number" name="targetPrice" min="0" step="any" />
+              </label>
+              <label style={{ flex: "0 1 100px" }}>
+                {tr(lang, "Currency", "العملة")}
+                <select name="currency" defaultValue="USD">{currencies.map((c) => <option key={c}>{c}</option>)}</select>
+              </label>
+              <label style={{ flex: "1 1 140px" }}>
+                {tr(lang, "Delivery terms", "شروط التسليم")}
+                <select name="incoterm" defaultValue=""><option value="">—</option>{incoterms.map((c) => <option key={c}>{c}</option>)}</select>
+              </label>
+            </div>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <label style={{ flex: "1 1 160px" }}>
+                {tr(lang, "Quotes needed by", "آخر موعد لاستلام العروض")}
+                <input type="date" name="deadline" />
+              </label>
+              <label style={{ flex: "1 1 160px" }}>
+                {tr(lang, "How often", "تكرار الطلب")}
+                <select name="recurrence" defaultValue="one_off">
+                  <option value="one_off">{tr(lang, "One-time order", "طلب لمرة واحدة")}</option>
+                  <option value="monthly">{tr(lang, "Monthly", "شهرياً")}</option>
+                  <option value="quarterly">{tr(lang, "Quarterly", "كل ثلاثة أشهر")}</option>
+                  <option value="yearly">{tr(lang, "Yearly", "سنوياً")}</option>
+                </select>
+              </label>
+              <label style={{ flex: "1 1 160px" }}>
+                {tr(lang, "Destination port (optional)", "ميناء الوصول (اختياري)")}
+                <input name="port" />
+              </label>
+            </div>
             <label>
               {d.details}
-              <textarea name="details" />
+              <textarea name="details" placeholder={tr(lang, "Specifications, packaging, certificates you need...", "المواصفات، التغليف، الشهادات المطلوبة...")} />
             </label>
             <label>
               {d.targetCountry}

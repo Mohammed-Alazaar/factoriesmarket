@@ -35,7 +35,7 @@ export default function ActionForm({
 }) {
   const [state, formAction] = useActionState(action, undefined);
   const ok = state?.ok ? messages[state.ok] ?? state.ok : null;
-  const err = state?.error ? messages[state.error] ?? `${messages.genericError ?? "Error"}: ${state.error}` : null;
+  const err = state?.error ? messages[state.error] ?? state.error : null;
   if (ok && hideOnSuccess) return <p className="ok" role="status">{ok}</p>;
   return (
     <form
