@@ -42,6 +42,17 @@ export default async function CompanyPage({ params }: { params: Promise<{ lang: 
   const pay: string[] = cap?.payment_terms ?? [];
   const inco: string[] = cap?.incoterms ?? [];
   const myInterests = (interests ?? []).map((i) => i.category_id);
+  // Same fields the completeness score counts (see saveCompanyAction).
+  const need: [string, string, string][] = [
+    ["business_type", "Business type", "نوع النشاط"], ["year_founded", "Year founded", "سنة التأسيس"],
+    ["employees", "Employees", "عدد الموظفين"], ["country_code", "Country", "الدولة"], ["city", "City", "المدينة"],
+    ["website", "Website", "الموقع الإلكتروني"], ["phone", "Phone", "الهاتف"],
+    ["description_en", "Description (English)", "الوصف (بالإنجليزية)"], ["logo_url", "Logo", "الشعار"],
+  ];
+  const row = (c ?? {}) as Record<string, unknown>;
+  const missing = need.filter(([k]) => !row[k]).map(([, en, ar]) => tr(lang, en, ar));
+  if (!row.description_ar && !row.trade_name_ar) missing.push(tr(lang, "Arabic name or description", "الاسم أو الوصف بالعربية"));
+  if (!((row.languages as string[] | null) ?? []).length) missing.push(tr(lang, "Languages spoken", "اللغات"));
   const verified = ["documents", "video_call", "onsite_audit"].includes(c?.verification_level ?? "");
 
   return (
@@ -56,6 +67,11 @@ export default async function CompanyPage({ params }: { params: Promise<{ lang: 
             {tr(lang, "Profile complete:", "اكتمال الملف:")} <strong>{c?.completeness_score ?? 0}%</strong>.{" "}
             {tr(lang, "Complete profiles rank higher and get more replies.", "الملفات المكتملة تظهر أعلى وتحصل على ردود أكثر.")}
           </p>
+          {missing.length > 0 && (
+            <p className="notebox">
+              <strong>{tr(lang, "Still missing:", "ما زال ناقصاً:")}</strong> {missing.join(lang === "ar" ? "، " : ", ")}
+            </p>
+          )}
           <ActionForm action={saveCompanyAction} messages={formMessages(d)} lang={lang}>
             <fieldset>
               <legend>{tr(lang, "Company", "الشركة")}</legend>

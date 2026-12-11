@@ -1,4 +1,7 @@
 import type { ReactNode } from "react";
+import { noIndex } from "@/lib/site";
+
+export const metadata = noIndex;
 import DashNav from "@/components/DashNav";
 import { href, tr, type Lang } from "@/lib/i18n";
 import { db, requireAdmin } from "@/lib/session";
@@ -18,6 +21,8 @@ export default async function AdminLayout({ children, params }: { children: Reac
       <aside className="dash-side">
         <DashNav
           title={tr(lang, "Admin panel", "لوحة الإدارة")}
+          roles={[tr(lang, "Admin", "مدير")]}
+          roleLabel={tr(lang, "Role:", "الدور:")}
           items={[
             { href: h("/admin"), label: tr(lang, "Overview", "نظرة عامة") },
             { href: h("/admin/companies"), label: tr(lang, "Companies", "الشركات") },

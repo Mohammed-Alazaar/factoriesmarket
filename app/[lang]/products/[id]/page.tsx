@@ -7,7 +7,8 @@ import ReportButton from "@/components/ReportButton";
 import SaveButton from "@/components/SaveButton";
 import { TrackView } from "@/components/Track";
 import { getAccount } from "@/lib/account";
-import { getCategories, getProduct, listProducts, t, units } from "@/lib/db";
+import { findCategory, getProduct, listProducts, t, units } from "@/lib/db";
+import { jsonLd, localPath, noIndex, pageMeta, siteUrl } from "@/lib/site";
 import { logEvent } from "@/lib/events";
 import { getDict, href, tr, type Lang } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
@@ -15,7 +16,11 @@ import { createClient } from "@/lib/supabase/server";
 export async function generateMetadata({ params }: { params: Promise<{ lang: string; id: string }> }) {
   const { lang, id } = await params;
   const p = await getProduct(id);
-  return { title: p ? t(p.name, lang as Lang) : "Product", description: p ? t(p.description, lang as Lang).slice(0, 160) : undefined };
+  if (!p) return { title: "Product" };
+  const L = lang as Lang;
+  const where = p.supplier ? ` - ${t(p.supplier.name, L)}, ${t(p.supplier.country, L)}` : "";
+  const desc = (t(p.description, L) || `${t(p.name, L)}${where}. MOQ: ${t(p.moq, L)}. ${t(p.price, L)}`).replace(/\s+/g, " ").slice(0, 160);
+  return { ...pageMeta(L, `/products/${id}`, `${t(p.name, L)}${where}`, desc, p.image), ...(p.sample ? noIndex : {}) };
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ lang: string; id: string }> }) {
@@ -25,7 +30,8 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
   if (!p) notFound();
   const d = getDict(lang);
   const s = p.supplier;
-  const cat = (await getCategories()).find((c) => c.slug === p.categorySlug);
+  const found = await findCategory(p.categorySlug);
+  const cat = found?.cat;
   const acc = await getAccount();
   const back = href(lang, `/products/${id}`);
 
@@ -34,7 +40,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
   let media: { url: string }[] = [];
   if (!p.sample) {
     const sb = await createClient();
-    const { data } = await sb.from("products").select("price_basis,lead_time_days,monthly_capacity,capacity_unit,sample_available,certifications,customization,product_media(url,position)").eq("id", id).maybeSingle();
+    const { data } = await sb.from("products").select("price_min,price_max,currency,price_basis,lead_time_days,monthly_capacity,capacity_unit,sample_available,certifications,customization,product_media(url,position)").eq("id", id).maybeSingle();
     row = data;
     media = [...(data?.product_media ?? [])].sort((a, b) => a.position - b.position);
     logEvent("product_viewed", { companyId: s?.id, userId: acc?.userId, properties: { product_id: id, locale: lang } });
@@ -49,11 +55,25 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
     formula: ["Custom formula", "تركيبة مخصصة"],
   };
 
+  const ld = p.sample ? null : {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: t(p.name, lang),
+    description: t(p.description, lang) || undefined,
+    image: media.length ? media.map((m) => m.url) : undefined,
+    category: cat ? t(cat.name, lang) : undefined,
+    url: `${siteUrl}${localPath(lang, `/products/${p.id}`)}`,
+    brand: s ? { "@type": "Brand", name: t(s.name, lang) } : undefined,
+    ...(row?.price_min != null ? { offers: { "@type": "AggregateOffer", priceCurrency: row?.currency ?? "USD", lowPrice: row.price_min, highPrice: row.price_max ?? row.price_min, availability: "https://schema.org/InStock", seller: s ? { "@type": "Organization", name: t(s.name, lang) } : undefined } } : {}),
+  };
+
   return (
     <>
+      {ld && <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ld)} />}
       <TrackView event="product_viewed" props={{ product_id: p.id, seller_id: s?.id ?? null, category_slug: p.categorySlug, is_sample: p.sample }} />
       <div className="crumbs">
         <Link href={href(lang, "/")}>{d.home}</Link> › <Link href={href(lang, "/products")}>{d.products}</Link>
+        {found?.parent && <> › <Link href={href(lang, `/products?category=${found.parent.slug}`)}>{t(found.parent.name, lang)}</Link></>}
         {cat && (
           <>
             {" › "}
@@ -71,7 +91,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
                   {media.length > 1 && (
                     <div className="gallery" style={{ marginTop: 8 }}>
                       {media.slice(1).map((m) => (
-                        <a key={m.url} href={m.url} target="_blank" rel="noopener"><img src={m.url} alt="" /></a>
+                        <a key={m.url} href={m.url} target="_blank" rel="noopener"><img src={m.url} alt={t(p.name, lang)} loading="lazy" /></a>
                       ))}
                     </div>
                   )}

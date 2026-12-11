@@ -7,7 +7,7 @@ import { getAccount } from "@/lib/account";
 import { formMessages, getDict, href, type Lang } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
-  return { title: getDict((await params).lang as Lang).signIn };
+  return { title: getDict((await params).lang as Lang).signIn, robots: { index: false, follow: true } };
 }
 
 export default async function SignInPage({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ next?: string }> }) {

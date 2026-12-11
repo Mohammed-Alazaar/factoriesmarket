@@ -127,8 +127,10 @@ export async function saveProductAction(_: FormState, f: FormData): Promise<Form
     let pos = count ?? 0;
     for (const file of files) {
       const url = await uploadImage(file, `products/${acc.company.id}`);
-      if (url) await sb.from("product_media").insert({ product_id: productId, url, type: "image", position: pos++ });
+      if (url) await sb.from("product_media").insert({ product_id: productId, url, type: "image", position: pos++, alt_en: titleEn || titleAr || null, alt_ar: titleAr || titleEn || null });
     }
+    // Keep image descriptions (alt text, used by search engines) in step with the product name.
+    await sb.from("product_media").update({ alt_en: titleEn || titleAr || null, alt_ar: titleAr || titleEn || null }).eq("product_id", productId);
   } catch (e) {
     refresh();
     return { error: imageError(e, lang) };
@@ -852,8 +854,12 @@ export async function adminCategoryAction(_: FormState, f: FormData): Promise<Fo
   const nameEn = str(f, "nameEn");
   const nameAr = str(f, "nameAr");
   if (!nameEn || !nameAr) return { error: "missingFields" };
-  const { data: last } = await db().from("categories").select("sort_order").eq("level", 1).order("sort_order", { ascending: false }).limit(1).maybeSingle();
-  const { error } = await db().from("categories").insert({ slug: slugify(nameEn) || `cat-${suffix()}`, name_en: nameEn, name_ar: nameAr, level: 1, sort_order: (last?.sort_order ?? 0) + 1, is_active: true });
+  const parent = str(f, "parent");
+  const parentId = isUuid(parent) ? parent : null;
+  let last = db().from("categories").select("sort_order").order("sort_order", { ascending: false }).limit(1);
+  last = parentId ? last.eq("parent_id", parentId) : last.eq("level", 1);
+  const { data: lastRow } = await last.maybeSingle();
+  const { error } = await db().from("categories").insert({ slug: slugify(nameEn) || `cat-${suffix()}`, name_en: nameEn, name_ar: nameAr, parent_id: parentId, level: parentId ? 2 : 1, sort_order: (lastRow?.sort_order ?? 0) + 1, is_active: true });
   if (error) return { error: error.message };
   await audit(admin.userId, "add_category", "category", null, { nameEn });
   refresh();

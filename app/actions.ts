@@ -183,10 +183,14 @@ export async function postRequestAction(_: FormState, f: FormData): Promise<Form
 
   // Match suppliers that sell in this category and tell them about the request.
   if (cat?.id) {
+    // Match the chosen category, its sub-categories, and its parent sector.
+    const { data: rel } = await admin.from("categories").select("id,parent_id").or(`id.eq.${cat.id},parent_id.eq.${cat.id}`);
+    const matchIds = new Set<string>([cat.id]);
+    for (const r of rel ?? []) { matchIds.add(r.id); if (r.parent_id) matchIds.add(r.parent_id); }
     const { data: sellers } = await admin
       .from("products")
       .select("company_id,companies!inner(status)")
-      .eq("category_id", cat.id)
+      .in("category_id", [...matchIds])
       .eq("status", "published")
       .eq("companies.status", "active")
       .neq("company_id", acc.company.id)

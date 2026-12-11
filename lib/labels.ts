@@ -118,3 +118,14 @@ export const reportStatus: L = {
 };
 
 export const label = pick;
+
+/** Role shown on the dashboards: Admin, Supplier, Buyer, or Supplier & Buyer. */
+export function roleLabels(isAdmin: boolean, kind: "buyer" | "seller" | "both" | null | undefined, lang: "en" | "ar"): string[] {
+  const ar = lang === "ar";
+  const out: string[] = [];
+  if (isAdmin) out.push(ar ? "مدير" : "Admin");
+  if (kind === "seller") out.push(ar ? "مورّد" : "Supplier");
+  else if (kind === "buyer") out.push(ar ? "مشترٍ" : "Buyer");
+  else if (kind === "both") out.push(ar ? "مورّد ومشترٍ" : "Supplier & Buyer");
+  return out;
+}

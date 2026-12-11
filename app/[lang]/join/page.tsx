@@ -1,14 +1,16 @@
 import Link from "next/link";
+import { pageMeta } from "@/lib/site";
 import { redirect } from "next/navigation";
 import { signUpAction } from "@/app/actions";
 import ActionForm, { Submit } from "@/components/ActionForm";
 import Box from "@/components/Box";
 import CountrySelect from "@/components/CountrySelect";
 import { getAccount } from "@/lib/account";
-import { formMessages, getDict, href, type Lang } from "@/lib/i18n";
+import { formMessages, getDict, href, tr, type Lang } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
-  return { title: getDict((await params).lang as Lang).joinFree };
+  const lang = (await params).lang as Lang;
+  return pageMeta(lang, "/join", getDict(lang).joinFree, tr(lang, "Create a free account to list your products or source from factories.", "أنشئ حساباً مجانياً لعرض منتجاتك أو الشراء من المصانع."));
 }
 
 export default async function JoinPage({ params }: { params: Promise<{ lang: string }> }) {

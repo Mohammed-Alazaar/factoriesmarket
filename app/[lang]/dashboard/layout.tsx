@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
+import { noIndex } from "@/lib/site";
+
+export const metadata = noIndex;
 import DashNav, { type NavItem } from "@/components/DashNav";
 import { isBuyerKind, isSellerKind } from "@/lib/account";
 import { unreadMessages } from "@/lib/dashdata";
+import { roleLabels } from "@/lib/labels";
 import { href, tr, type Lang } from "@/lib/i18n";
 import { requireAccount } from "@/lib/session";
 
@@ -42,7 +46,7 @@ export default async function DashboardLayout({ children, params }: { children: 
   return (
     <div className="dash">
       <aside className="dash-side">
-        <DashNav title={c?.name ?? tr(lang, "My Dashboard", "لوحتي")} items={items} />
+        <DashNav title={c?.name ?? tr(lang, "My Dashboard", "لوحتي")} items={items} roles={roleLabels(acc.isAdmin, c?.kind, lang)} roleLabel={tr(lang, "Role:", "الدور:")} />
       </aside>
       <div className="dash-main">{children}</div>
     </div>

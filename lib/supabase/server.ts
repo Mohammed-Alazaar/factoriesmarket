@@ -37,3 +37,8 @@ export async function getUser() {
   const { data } = await supabase.auth.getUser();
   return data.user ?? null;
 }
+
+/** Anonymous client without cookies (public data only, RLS applies). For the sitemap and other routes with no visitor. */
+export function createPublicClient() {
+  return createJsClient(url!, anon!, { auth: { persistSession: false, autoRefreshToken: false } });
+}

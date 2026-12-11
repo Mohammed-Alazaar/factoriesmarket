@@ -75,7 +75,7 @@ export default async function SiteHeader({ lang, d }: { lang: Lang; d: Dict }) {
       </header>
       <nav className="mainnav" aria-label="Main">
         <div className="wrap">
-          <Link href={href(lang, "/products")} className="cats">
+          <Link href={href(lang, "/categories")} className="cats">
             ☰&#160;&#160;{d.allCategories}
           </Link>
           <Link href={href(lang, "/")}>{d.home}</Link>
