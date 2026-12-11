@@ -1,14 +1,13 @@
 import { saveProductAction } from "@/app/dash-actions";
 import ActionForm, { Submit } from "@/components/ActionForm";
 import UnitSelect from "@/components/UnitSelect";
-import { getCategories, t } from "@/lib/db";
+import CategoryOptions from "@/components/CategoryOptions";
 import { formMessages, getDict, tr, type Lang } from "@/lib/i18n";
 import { currencies, incoterms } from "@/lib/labels";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default async function ProductForm({ lang, product, categorySlug }: { lang: Lang; product?: any; categorySlug?: string }) {
   const d = getDict(lang);
-  const categories = await getCategories();
   const p = product ?? {};
   const custom: string[] = p.customization ?? [];
   return (
@@ -23,7 +22,7 @@ export default async function ProductForm({ lang, product, categorySlug }: { lan
         <label>{d.category}
           <select name="category" required defaultValue={categorySlug ?? ""}>
             <option value="" disabled>—</option>
-            {categories.map((c) => <option key={c.slug} value={c.slug}>{t(c.name, lang)}</option>)}
+            <CategoryOptions lang={lang} />
           </select>
         </label>
         <div className="cols2">

@@ -24,10 +24,13 @@ export default async function Insights({ params }: { params: Promise<{ lang: str
     sb.from("search_logs").select("query_normalized,result_count,filters").gte("created_at", since).limit(20000),
     sb.from("rfqs").select("category_id,destination_country,quantity").gte("created_at", since),
     sb.from("companies").select("kind,country_code"),
-    sb.from("categories").select("id,name_en,name_ar,slug,sort_order").eq("level", 1).order("sort_order"),
+    sb.from("categories").select("id,name_en,name_ar,slug,sort_order,parent_id").order("sort_order"),
     sb.from("products").select("category_id").eq("status", "published"),
   ]);
   const s = searches ?? [];
+  // Roll sub-categories up into their sector.
+  const sectorOf = new Map((cats ?? []).map((c) => [c.id, c.parent_id ?? c.id]));
+  const sectors = (cats ?? []).filter((c) => !c.parent_id);
   const catName = new Map((cats ?? []).map((c) => [c.id, lang === "ar" ? c.name_ar : c.name_en]));
   const table = (rows: [string, number][], head: string) =>
     rows.length ? (
@@ -36,9 +39,9 @@ export default async function Insights({ params }: { params: Promise<{ lang: str
         <tbody>{rows.map(([k, v]) => <tr key={k}><td>{k}</td><td className="end">{v}</td></tr>)}</tbody>
       </table>
     ) : <p className="empty">{tr(lang, "No data yet.", "لا توجد بيانات بعد.")}</p>;
-  const supply = top(products ?? [], (p) => p.category_id, 50);
-  const demand = top(rfqs ?? [], (r) => r.category_id, 50);
-  const gap = (cats ?? []).map((c) => [c.id, supply.find(([k]) => k === c.id)?.[1] ?? 0, demand.find(([k]) => k === c.id)?.[1] ?? 0] as const);
+  const supply = top(products ?? [], (p) => sectorOf.get(p.category_id) ?? p.category_id, 50);
+  const demand = top(rfqs ?? [], (r) => (r.category_id ? sectorOf.get(r.category_id) ?? r.category_id : null), 50);
+  const gap = sectors.map((c) => [c.id, supply.find(([k]) => k === c.id)?.[1] ?? 0, demand.find(([k]) => k === c.id)?.[1] ?? 0] as const);
 
   return (
     <>
@@ -74,6 +77,12 @@ export default async function Insights({ params }: { params: Promise<{ lang: str
               <label>{tr(lang, "Name in English", "الاسم بالإنجليزية")}<input name="nameEn" required /></label>
               <label>{tr(lang, "Name in Arabic", "الاسم بالعربية")}<input name="nameAr" dir="rtl" required /></label>
             </div>
+            <label>{tr(lang, "Under sector (leave empty for a new sector)", "ضمن القطاع (اتركه فارغاً لإضافة قطاع جديد)")}
+              <select name="parent" defaultValue="">
+                <option value="">—</option>
+                {sectors.map((c) => <option key={c.id} value={c.id}>{lang === "ar" ? c.name_ar : c.name_en}</option>)}
+              </select>
+            </label>
             <div><Submit label={tr(lang, "Add category", "إضافة")} busy={d.working} className="btn-sm" /></div>
           </ActionForm>
         </div>

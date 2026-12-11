@@ -94,7 +94,7 @@ html[dir="rtl"] .catlist .chev { transform: scaleX(-1); }
 .thumb { aspect-ratio: 1; background: #EEF1F4; display: flex; align-items: center; justify-content: center; }
 
 /* Tables */
-.tablewrap { overflow-x: auto; }
+.tablewrap { overflow-x: auto; position: relative; }
 table { width: 100%; border-collapse: collapse; }
 th { text-align: start; padding: 8px 12px; border-bottom: 1px solid #DDD; background: #FAFAFA; color: #555; }
 td { padding: 10px 12px; border-bottom: 1px solid #EEE; vertical-align: top; }
@@ -205,4 +205,54 @@ details.box > summary { cursor: pointer; padding: 9px 12px; background: #F5F5F5;
   .search input { width: 100%; }
   .search select { max-width: 104px; }
   .search button { padding: 0 14px; }
+}
+
+/* Role badge and profile-completion link on the dashboards */
+.roles { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #E3E7EC; font-size: 13px; }
+.role { display: inline-block; padding: 1px 8px; font-size: 12px; font-weight: bold; color: #123A63; background: #EAF0F6; border: 1px solid #C5D3E2; white-space: nowrap; }
+.complete { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; color: inherit; }
+.complete:hover { text-decoration: none; }
+.complete:hover .btn-sm { background: #0C2945; }
+.meter { display: inline-block; width: 90px; height: 8px; background: #E3E7EC; border: 1px solid #C9D1DA; }
+.meter i { display: block; height: 100%; background: #123A63; }
+.notebox { margin: 0 0 12px; padding: 8px 12px; background: #FFF8E6; border: 1px solid #F0DDA8; color: #5A4510; font-size: 13px; }
+.subcats { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; border-bottom: 1px solid #EEE; }
+.subcats a { padding: 3px 10px; font-size: 13px; border: 1px solid #C9D1DA; color: #123A63; background: #fff; }
+.subcats a.on { background: #123A63; color: #fff; border-color: #123A63; }
+.subcats a:hover { text-decoration: none; border-color: #123A63; }
+.catgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0; }
+.catgrid section { padding: 12px 14px; border-bottom: 1px solid #EEE; border-inline-end: 1px solid #EEE; }
+.catgrid h2 { margin: 0 0 6px; font-size: 15px; }
+.catgrid ul { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.8; }
+.catgrid ul a { color: #444; }
+.catlist a.allcats { font-weight: bold; color: #123A63; }
+/* Public lists turn into stacked rows on phones instead of scrolling sideways. */
+@media (max-width: 640px) {
+  table.stack thead { display: none; }
+  table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; width: 100%; }
+  table.stack tr { padding: 10px 12px; border-bottom: 1px solid #E3E7EC; }
+  table.stack td { padding: 2px 0; border: 0; text-align: start; }
+  table.stack td.nowrap { display: inline-block; width: auto; white-space: normal; margin-inline-end: 12px; color: #555; }
+  table.stack td.end { margin-top: 6px; }
+}
+/* Dashboard tables scroll sideways inside their panel on phones. */
+@media (max-width: 640px) {
+  .dash-main table:not(.stack) { display: block; overflow-x: auto; white-space: nowrap; }
+  .dash-main table:not(.stack) td { white-space: normal; min-width: 90px; }
+}
+
+/* Phones: menus become one scrollable row instead of long stacked lists. */
+@media (max-width: 760px) {
+  .mainnav .wrap { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .mainnav .wrap::-webkit-scrollbar { display: none; }
+  .mainnav a { white-space: nowrap; padding: 12px 14px; flex: 0 0 auto; }
+  .sidecats, .dash-side { flex: 1 1 100% !important; min-width: 0; }
+  .sidecats .box-head { display: none; }
+  .sidecats .catlist, .dashnav .catlist { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 8px; scrollbar-width: thin; }
+  .sidecats .catlist li, .dashnav .catlist li { flex: 0 0 auto; }
+  .sidecats .catlist a, .dashnav .catlist a { white-space: nowrap; padding: 6px 10px; border: 1px solid #C9D1DA; gap: 6px; }
+  .sidecats .catlist a.on, .dashnav .catlist a.on { background: #123A63; color: #fff; border-color: #123A63; }
+  .sidecats .chev, .dashnav .chev { display: none; }
+  .dashnav .navgroup { display: none; }
+  .dashnav .box-head { padding-top: 8px; padding-bottom: 8px; }
 }

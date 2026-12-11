@@ -1,16 +1,18 @@
 import Link from "next/link";
+import { pageMeta } from "@/lib/site";
 import { postRequestAction } from "@/app/actions";
 import ActionForm, { Submit } from "@/components/ActionForm";
 import Box from "@/components/Box";
 import CountrySelect from "@/components/CountrySelect";
 import UnitSelect from "@/components/UnitSelect";
 import { getAccount } from "@/lib/account";
-import { getCategories, t } from "@/lib/db";
+import CategoryOptions from "@/components/CategoryOptions";
 import { formMessages, getDict, href, tr, type Lang } from "@/lib/i18n";
 import { currencies, incoterms } from "@/lib/labels";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
-  return { title: getDict((await params).lang as Lang).postRequestTitle };
+  const lang = (await params).lang as Lang;
+  return pageMeta(lang, "/post-request", getDict(lang).postRequestTitle, tr(lang, "Tell suppliers what you need and receive quotes for free.", "أخبر الموردين بما تحتاجه واستلم عروض الأسعار مجاناً."));
 }
 
 export default async function PostRequestPage({
@@ -23,7 +25,7 @@ export default async function PostRequestPage({
   const lang = (await params).lang as Lang;
   const { product = "", quantity = "" } = await searchParams;
   const d = getDict(lang);
-  const [acc, categories] = await Promise.all([getAccount(), getCategories()]);
+  const acc = await getAccount();
   const next = encodeURIComponent(href(lang, "/post-request"));
 
   return (
@@ -50,9 +52,7 @@ export default async function PostRequestPage({
               {d.category}
               <select name="category" defaultValue="">
                 <option value="">—</option>
-                {categories.map((c) => (
-                  <option key={c.slug} value={c.slug}>{t(c.name, lang)}</option>
-                ))}
+                <CategoryOptions lang={lang} />
               </select>
             </label>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>

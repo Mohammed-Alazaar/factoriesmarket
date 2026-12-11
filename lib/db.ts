@@ -38,6 +38,7 @@ export type ListOpts = { q?: string; category?: string; limit?: number; country?
 const verifiedLevels = ["documents", "video_call", "onsite_audit"];
 export type RfqVM = { id: string; what: T; qty: T; country: T; date: T; sample: boolean };
 export type CategoryVM = { id: string | null; slug: string; name: T };
+export type CategoryNode = CategoryVM & { parentSlug: string | null; children: CategoryVM[] };
 
 export const units: Record<string, T> = {
   pcs: { en: "pcs", ar: "قطعة" },
@@ -108,6 +109,39 @@ export const getCategories = cache(async (): Promise<CategoryVM[]> => {
   return sample.categories.map((c) => ({ id: null, slug: c.slug, name: c.name }));
 });
 
+/** Every active category: sectors (level 1) with their sub-categories. */
+export const getCategoryTree = cache(async (): Promise<CategoryNode[]> => {
+  if (supabaseConfigured) {
+    const sb = await createClient();
+    const { data } = await sb.from("categories").select("id,slug,name_en,name_ar,parent_id,level,sort_order").eq("is_active", true).order("sort_order");
+    if (data?.length) {
+      const top = data.filter((c) => !c.parent_id);
+      return top.map((p) => ({
+        id: p.id, slug: p.slug, name: both(p.name_en, p.name_ar), parentSlug: null,
+        children: data.filter((c) => c.parent_id === p.id).map((c) => ({ id: c.id, slug: c.slug, name: both(c.name_en, c.name_ar) })),
+      }));
+    }
+  }
+  return sample.categories.map((c) => ({ id: null, slug: c.slug, name: c.name, parentSlug: null, children: [] }));
+});
+
+/** Find a sector or sub-category by slug, with its parent. */
+export async function findCategory(slug: string): Promise<{ cat: CategoryVM; parent: CategoryNode | null; node: CategoryNode | null } | null> {
+  for (const p of await getCategoryTree()) {
+    if (p.slug === slug) return { cat: p, parent: null, node: p };
+    const ch = p.children.find((c) => c.slug === slug);
+    if (ch) return { cat: ch, parent: p, node: null };
+  }
+  return null;
+}
+
+/** Ids to filter by: a sector includes all its sub-categories. */
+export async function categoryIds(slug: string): Promise<string[]> {
+  const f = await findCategory(slug);
+  if (!f) return [];
+  return [f.cat.id, ...(f.node?.children.map((c) => c.id) ?? [])].filter((x): x is string => Boolean(x));
+}
+
 // ---------- products ----------
 const productSelect =
   "id,title_en,title_ar,description_en,description_ar,moq,moq_unit,price_min,price_max,currency,price_basis,product_media(url,position),category:categories(slug),company:companies!inner(id,legal_name,trade_name_en,trade_name_ar,city,country_code,status,business_type,verification_level,country:countries!companies_country_code_fkey(name_en,name_ar))";
@@ -165,9 +199,9 @@ export async function listProducts(opts: ListOpts = {}): Promise<ProductVM[]> {
     if (opts.businessType) query = query.eq("company.business_type", opts.businessType);
     if (opts.verified) query = query.in("company.verification_level", verifiedLevels);
     if (opts.category) {
-      const cat = (await getCategories()).find((c) => c.slug === opts.category);
-      if (!cat?.id) return [];
-      query = query.eq("category_id", cat.id);
+      const ids = await categoryIds(opts.category);
+      if (!ids.length) return [];
+      query = query.in("category_id", ids);
     }
     if (q) query = query.or(`title_en.ilike.%${q}%,title_ar.ilike.%${q}%,description_en.ilike.%${q}%,description_ar.ilike.%${q}%`);
     if (opts.limit) query = query.limit(opts.limit);
@@ -240,9 +274,9 @@ export async function listSuppliers(opts: ListOpts = {}): Promise<SupplierVM[]> 
     if (!error && data) {
       let rows = data;
       if (opts.category) {
-        const cat = (await getCategories()).find((c) => c.slug === opts.category);
+        const ids = await categoryIds(opts.category);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        rows = rows.filter((c: any) => (c.products ?? []).some((p: any) => p.status === "published" && p.category_id === cat?.id));
+        rows = rows.filter((c: any) => (c.products ?? []).some((p: any) => p.status === "published" && ids.includes(p.category_id)));
       }
       if (rows.length) return rows.map(mapCompany);
     }

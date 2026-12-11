@@ -5,6 +5,11 @@ import ProductCard, { SampleTag } from "@/components/ProductCard";
 import { TrackLink } from "@/components/Track";
 import { listProducts, listRfqs, listSuppliers, t } from "@/lib/db";
 import { getDict, href, type Lang } from "@/lib/i18n";
+import { alternates, jsonLd, siteUrl } from "@/lib/site";
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  return { alternates: alternates((await params).lang as Lang, "/") };
+}
 
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
   const lang = (await params).lang as Lang;
@@ -12,10 +17,23 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   const L = (p: string) => href(lang, p);
   const [products, suppliers, buyingRequests] = await Promise.all([listProducts({ limit: 6 }), listSuppliers({ limit: 5 }), listRfqs({ limit: 6 })]);
 
+  const ld = {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "Organization", "@id": `${siteUrl}/#org`, name: "Factories Market", url: siteUrl, logo: `${siteUrl}/icon.svg` },
+      {
+        "@type": "WebSite", name: lang === "ar" ? "سوق المصانع" : "Factories Market", url: siteUrl + (lang === "ar" ? "/ar" : ""), inLanguage: lang,
+        publisher: { "@id": `${siteUrl}/#org` },
+        potentialAction: { "@type": "SearchAction", target: `${siteUrl}${lang === "ar" ? "/ar" : ""}/products?q={search_term_string}`, "query-input": "required name=search_term_string" },
+      },
+    ],
+  };
+
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ld)} />
       <div className="hero">
-        <CategoryList lang={lang} />
+        <CategoryList lang={lang} limit={11} />
         <div className="banner">
           <h2>{d.bannerTitle}</h2>
           <p>{d.bannerText}</p>
@@ -66,7 +84,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
       <div className="row">
         <Box title={d.featuredManufacturers} more={<Link href={L("/suppliers")}>{d.more}</Link>} style={{ flex: "999 1 600px", minWidth: 0 }}>
           <div className="tablewrap">
-            <table>
+            <table className="stack">
               <thead>
                 <tr>
                   <th scope="col">{d.company}</th>

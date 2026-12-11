@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { pageMeta } from "@/lib/site";
 import Box from "@/components/Box";
-import { getDict, href, type Lang } from "@/lib/i18n";
+import { getDict, href, tr, type Lang } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
-  return { title: getDict((await params).lang as Lang).aboutUs };
+  const lang = (await params).lang as Lang;
+  return pageMeta(lang, "/about", getDict(lang).aboutUs, tr(lang, "About Factories Market, a free B2B marketplace for factories, manufacturers and business buyers.", "تعرّف على سوق المصانع، منصة B2B مجانية للمصانع والموردين والمشترين."));
 }
 
 export default async function AboutPage({ params }: { params: Promise<{ lang: string }> }) {

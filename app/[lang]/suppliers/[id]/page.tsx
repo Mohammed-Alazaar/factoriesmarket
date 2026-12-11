@@ -10,6 +10,7 @@ import { Verified } from "@/components/Status";
 import { TrackView } from "@/components/Track";
 import { getAccount } from "@/lib/account";
 import { getSupplier, t } from "@/lib/db";
+import { jsonLd, localPath, noIndex, pageMeta, siteUrl } from "@/lib/site";
 import { logEvent } from "@/lib/events";
 import { getDict, href, tr, type Lang } from "@/lib/i18n";
 import { employees, label, moneyRanges } from "@/lib/labels";
@@ -18,7 +19,13 @@ import { createClient } from "@/lib/supabase/server";
 export async function generateMetadata({ params }: { params: Promise<{ lang: string; id: string }> }) {
   const { lang, id } = await params;
   const r = await getSupplier(id);
-  return { title: r ? t(r.supplier.name, lang as Lang) : "Supplier", description: r ? t(r.supplier.about, lang as Lang).slice(0, 160) : undefined };
+  if (!r) return { title: "Supplier" };
+  const L = lang as Lang;
+  const s = r.supplier;
+  const place = [t(s.city, L), t(s.country, L)].filter(Boolean).join(", ");
+  const title = `${t(s.name, L)}${t(s.type, L) ? ` - ${t(s.type, L)}` : ""}${place ? `, ${place}` : ""}`;
+  const desc = (t(s.about, L) || `${t(s.name, L)}: ${t(s.products, L)}`).replace(/\s+/g, " ").slice(0, 160);
+  return { ...pageMeta(L, `/suppliers/${id}`, title, desc, s.logo), ...(s.sample ? noIndex : {}) };
 }
 
 const stars = (n: number) => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
@@ -58,8 +65,21 @@ export default async function SupplierPage({ params }: { params: Promise<{ lang:
     ? [cap.oem && "OEM", cap.odm && "ODM", cap.private_label && tr(lang, "Private label", "علامة خاصة"), cap.rnd_team && tr(lang, "R&D team", "فريق بحث وتطوير"), cap.qc_lab && tr(lang, "QC lab", "مختبر جودة")].filter(Boolean)
     : [];
 
+  const ld = s.sample ? null : {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: t(s.name, lang),
+    url: `${siteUrl}${localPath(lang, `/suppliers/${s.id}`)}`,
+    logo: s.logo || undefined,
+    description: t(s.about, lang) || undefined,
+    foundingDate: s.year ? String(s.year) : undefined,
+    address: { "@type": "PostalAddress", addressLocality: t(s.city, lang) || undefined, addressCountry: s.countryCode || undefined },
+    ...(reviews.length ? { aggregateRating: { "@type": "AggregateRating", ratingValue: avg.toFixed(1), reviewCount: reviews.length, bestRating: 5, worstRating: 1 } } : {}),
+  };
+
   return (
     <>
+      {ld && <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ld)} />}
       <TrackView event="company_profile_viewed" props={{ company_id: s.id, is_sample: s.sample }} />
       <div className="crumbs">
         <Link href={href(lang, "/")}>{d.home}</Link> › <Link href={href(lang, "/suppliers")}>{d.manufacturers}</Link> › {t(s.name, lang)}
@@ -67,7 +87,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ lang:
       <section className="box">
         <div className="box-body detail" style={{ alignItems: "center" }}>
           {s.logo ? (
-            <img src={s.logo} alt="" style={{ width: 96, height: 96, objectFit: "contain", border: "1px solid #DDD" }} />
+            <img src={s.logo} alt={`${t(s.name, lang)} logo`} style={{ width: 96, height: 96, objectFit: "contain", border: "1px solid #DDD" }} />
           ) : (
             <div style={{ width: 96, height: 96, border: "1px solid #DDD", display: "flex", alignItems: "center", justifyContent: "center", opacity: 0.5 }} aria-hidden="true">
               <CrateMark size={56} />

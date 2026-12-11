@@ -1,13 +1,15 @@
 import Link from "next/link";
+import { pageMeta } from "@/lib/site";
 import Box from "@/components/Box";
 import { SampleTag } from "@/components/ProductCard";
 import { listRfqs, t } from "@/lib/db";
 import { getAccount } from "@/lib/account";
 import { track } from "@/lib/analytics/server";
-import { getDict, href, type Lang } from "@/lib/i18n";
+import { getDict, href, tr, type Lang } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
-  return { title: getDict((await params).lang as Lang).buyingRequests };
+  const lang = (await params).lang as Lang;
+  return pageMeta(lang, "/buying-requests", getDict(lang).buyingRequests, tr(lang, "Live buying requests from business buyers. Suppliers can send quotes for free.", "طلبات شراء حالية من الشركات. يمكن للموردين إرسال عروض الأسعار مجاناً."));
 }
 
 export default async function RequestsPage({
@@ -35,7 +37,7 @@ export default async function RequestsPage({
         <Box as="h1" title={d.buyingRequests} more={<span className="muted">{list.length} {d.results}</span>} style={{ flex: "999 1 600px", minWidth: 0 }}>
           <p className="muted" style={{ margin: 0, padding: "10px 12px", borderBottom: "1px solid #EEE" }}>{d.requestsIntro}</p>
           <div className="tablewrap">
-            <table>
+            <table className="stack">
               <thead>
                 <tr>
                   <th scope="col">{d.productName}</th>

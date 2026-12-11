@@ -12,8 +12,18 @@ import { formMessages, getDict, href, tr, type Lang } from "@/lib/i18n";
 import { buyerTypes, currencies, incoterms, label, quoteStatus, rfqStatus } from "@/lib/labels";
 import { db, isUuid } from "@/lib/session";
 import { supabaseConfigured } from "@/lib/supabase/server";
+import { noIndex, pageMeta } from "@/lib/site";
 
-export const metadata = { title: "Buying request" };
+export async function generateMetadata({ params }: { params: Promise<{ lang: string; id: string }> }) {
+  const { lang: l, id } = await params;
+  const lang = l as Lang;
+  if (!isUuid(id) || !supabaseConfigured) return { title: "Buying request" };
+  const { data: r } = await db().from("rfqs").select("title,description,quantity,unit,status,visibility").eq("id", id).maybeSingle();
+  if (!r || r.visibility !== "public") return { title: "Buying request", ...noIndex };
+  const title = tr(lang, `Buying request: ${r.title}`, `طلب شراء: ${r.title}`);
+  const desc = `${r.title}${r.quantity ? ` - ${r.quantity} ${r.unit ?? ""}` : ""}. ${r.description ?? ""}`.replace(/\s+/g, " ").slice(0, 160);
+  return { ...pageMeta(lang, `/buying-requests/${id}`, title, desc), ...(r.status !== "open" ? noIndex : {}) };
+}
 
 export default async function RfqPage({ params }: { params: Promise<{ lang: string; id: string }> }) {
   const { lang: l, id } = await params;

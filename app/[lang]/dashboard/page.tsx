@@ -7,7 +7,7 @@ import Status, { Verified } from "@/components/Status";
 import { isBuyerKind, isSellerKind } from "@/lib/account";
 import { fmtDate, unreadMessages } from "@/lib/dashdata";
 import { formMessages, getDict, href, tr, type Lang } from "@/lib/i18n";
-import { companyStatus, stages, verification } from "@/lib/labels";
+import { companyStatus, roleLabels, stages, verification } from "@/lib/labels";
 import { db, requireAccount } from "@/lib/session";
 
 export const metadata = { title: "Dashboard" };
@@ -98,7 +98,13 @@ export default async function Overview({ params }: { params: Promise<{ lang: str
           {!["documents", "video_call", "onsite_audit"].includes(co?.verification_level ?? "") && (
             <span className="muted">{tr(lang, "Verification:", "التوثيق:")} {verification[co?.verification_level ?? "none"]?.[lang === "ar" ? 1 : 0]} · <Link href={h("/dashboard/company#verify")}>{tr(lang, "Get verified", "اطلب التوثيق")}</Link></span>
           )}
-          <span className="muted">{tr(lang, "Profile complete:", "اكتمال الملف:")} {co?.completeness_score ?? 0}%</span>
+          {roleLabels(acc.isAdmin, c.kind, lang).map((r) => <span key={r} className="role">{r}</span>)}
+          <Link href={h("/dashboard/company")} className="complete" title={tr(lang, "Edit company profile", "تعديل ملف الشركة")}>
+            <span className="muted">{tr(lang, "Profile complete:", "اكتمال الملف:")}</span>
+            <span className="meter" aria-hidden="true"><i style={{ width: `${Math.min(100, co?.completeness_score ?? 0)}%` }} /></span>
+            <b>{co?.completeness_score ?? 0}%</b>
+            <span className="btn btn-sm btn-navy">{(co?.completeness_score ?? 0) >= 100 ? tr(lang, "Edit profile", "تعديل الملف") : tr(lang, "Complete your profile", "أكمل ملفك")}</span>
+          </Link>
         </div>
         <div className="stats">
           <Link className="stat" href={h("/dashboard/messages")}><b>{unread}</b><span>{tr(lang, "Unread messages", "رسائل غير مقروءة")}</span></Link>

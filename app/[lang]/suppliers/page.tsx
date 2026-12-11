@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageMeta } from "@/lib/site";
 import Box from "@/components/Box";
 import CategoryList from "@/components/CategoryList";
 import Filters from "@/components/Filters";
@@ -11,7 +12,8 @@ import { getDict, href, tr, type Lang } from "@/lib/i18n";
 import { employees, label } from "@/lib/labels";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
-  return { title: getDict((await params).lang as Lang).manufacturerDirectory };
+  const lang = (await params).lang as Lang;
+  return pageMeta(lang, "/suppliers", getDict(lang).manufacturerDirectory, tr(lang, "Find factories, manufacturers and suppliers by country, sector and verification.", "ابحث عن المصانع والموردين حسب الدولة والقطاع والتوثيق."));
 }
 
 type SP = { q?: string; category?: string; country?: string; type?: string; verified?: string };
@@ -35,7 +37,7 @@ export default async function SuppliersPage({ params, searchParams }: { params: 
         <Link href={href(lang, "/")}>{d.home}</Link> › {d.manufacturers}
       </div>
       <div className="row">
-        <Box title={d.allCategories} style={{ flex: "0 1 228px" }}>
+        <Box title={d.allCategories} style={{ flex: "0 1 228px" }} className="sidecats">
           <CategoryList lang={lang} active={sp.category} base="/suppliers" />
         </Box>
         <Box as="h1" title={d.manufacturerDirectory} more={<span className="muted">{list.length} {d.results}</span>} style={{ flex: "999 1 600px", minWidth: 0 }}>
@@ -47,7 +49,7 @@ export default async function SuppliersPage({ params, searchParams }: { params: 
           )}
           {list.length ? (
             <div className="tablewrap">
-              <table>
+              <table className="stack">
                 <thead>
                   <tr>
                     <th scope="col">{d.company}</th>

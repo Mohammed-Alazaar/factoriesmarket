@@ -6,12 +6,26 @@ import ProductCard from "@/components/ProductCard";
 import { TrackView } from "@/components/Track";
 import { getAccount } from "@/lib/account";
 import { track } from "@/lib/analytics/server";
-import { getCategories, listProducts, t } from "@/lib/db";
+import { findCategory, listProducts, t } from "@/lib/db";
+import { alternates, pageMeta } from "@/lib/site";
 import { logSearch } from "@/lib/events";
 import { getDict, href, tr, type Lang } from "@/lib/i18n";
 
-export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
-  return { title: getDict((await params).lang as Lang).products };
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ category?: string; q?: string }> }) {
+  const lang = (await params).lang as Lang;
+  const sp = await searchParams;
+  const f = sp.category ? await findCategory(sp.category) : null;
+  const ar = lang === "ar";
+  if (f) {
+    const name = t(f.cat.name, lang);
+    return {
+      title: ar ? `${name} - موردون ومصانع` : `${name} - Manufacturers & Suppliers`,
+      description: ar ? `تصفح منتجات ${name} من مصانع وموردين موثوقين. تواصل مباشرة واطلب عروض أسعار مجاناً.` : `Browse ${name} from factories and suppliers. Contact them directly and request quotes for free.`,
+      alternates: alternates(lang, `/products?category=${f.cat.slug}`),
+      robots: sp.q ? { index: false } : undefined,
+    };
+  }
+  return { ...pageMeta(lang, "/products", getDict(lang).products, tr(lang, "Browse products from factories and manufacturers. Contact suppliers directly for free.", "تصفح منتجات المصانع والموردين وتواصل معهم مباشرة مجاناً.")), robots: sp.q ? { index: false } : undefined };
 }
 
 type SP = { q?: string; category?: string; country?: string; type?: string; verified?: string; sort?: string };
@@ -21,7 +35,9 @@ export default async function ProductsPage({ params, searchParams }: { params: P
   const sp = await searchParams;
   const { q = "", category } = sp;
   const d = getDict(lang);
-  const cat = category ? (await getCategories()).find((c) => c.slug === category) : undefined;
+  const found = category ? await findCategory(category) : null;
+  const cat = found?.cat;
+  const sector = found?.node ?? found?.parent ?? null;
   const needle = q.trim();
   const list = await listProducts({ q, category: cat?.slug, country: sp.country || undefined, businessType: sp.type || undefined, verified: sp.verified === "1", sort: sp.sort });
   if (needle || cat) {
@@ -40,14 +56,23 @@ export default async function ProductsPage({ params, searchParams }: { params: P
     <>
       <div className="crumbs">
         <Link href={href(lang, "/")}>{d.home}</Link> › <Link href={href(lang, "/products")}>{d.products}</Link>
+        {found?.parent && <> › <Link href={href(lang, `/products?category=${found.parent.slug}`)}>{t(found.parent.name, lang)}</Link></>}
         {cat && <> › {t(cat.name, lang)}</>}
       </div>
-      {cat && !needle && <TrackView event="category_viewed" props={{ category_slug: cat.slug, depth: 1 }} />}
+      {cat && !needle && <TrackView event="category_viewed" props={{ category_slug: cat.slug, depth: found?.parent ? 2 : 1 }} />}
       <div className="row">
-        <Box title={d.allCategories} style={{ flex: "0 1 228px" }}>
-          <CategoryList lang={lang} active={cat?.slug} />
+        <Box title={d.allCategories} style={{ flex: "0 1 228px" }} className="sidecats">
+          <CategoryList lang={lang} active={sector?.slug} />
         </Box>
         <Box as="h1" title={title} more={<span className="muted">{list.length} {d.results}</span>} style={{ flex: "999 1 600px", minWidth: 0 }}>
+          {sector && sector.children.length > 0 && (
+            <div className="subcats">
+              <Link href={href(lang, `/products?category=${sector.slug}`)} className={cat?.slug === sector.slug ? "on" : undefined}>{tr(lang, "All", "الكل")}</Link>
+              {sector.children.map((c) => (
+                <Link key={c.slug} href={href(lang, `/products?category=${c.slug}`)} className={cat?.slug === c.slug ? "on" : undefined}>{t(c.name, lang)}</Link>
+              ))}
+            </div>
+          )}
           <Filters lang={lang} action={href(lang, "/products")} values={sp} showSort />
           {needle && (
             <p className="muted" style={{ margin: 0, padding: "10px 12px", borderBottom: "1px solid #EEE" }}>

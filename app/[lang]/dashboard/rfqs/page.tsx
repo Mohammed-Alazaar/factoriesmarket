@@ -14,7 +14,12 @@ export default async function SellerRfqs({ params, searchParams }: { params: Pro
   const acc = await requireSeller(lang, "/dashboard/rfqs");
   const sb = db();
   const { data: cats } = await sb.from("products").select("category_id").eq("company_id", acc.company.id);
-  const myCats = [...new Set((cats ?? []).map((c) => c.category_id))];
+  const own = [...new Set((cats ?? []).map((c) => c.category_id as string))];
+  // Include the parent sector and sub-categories of what the supplier sells.
+  const { data: rel } = own.length
+    ? await sb.from("categories").select("id,parent_id").or(`id.in.(${own.join(",")}),parent_id.in.(${own.join(",")})`)
+    : { data: [] as { id: string; parent_id: string | null }[] };
+  const myCats = [...new Set([...own, ...(rel ?? []).flatMap((r) => [r.id, r.parent_id].filter((x): x is string => Boolean(x)))])];
   let q = sb
     .from("rfqs")
     .select("id,title,quantity,unit,deadline,created_at,destination_country,category:categories(name_en,name_ar),quotes(count)")
