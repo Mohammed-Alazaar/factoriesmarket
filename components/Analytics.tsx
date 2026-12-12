@@ -95,9 +95,10 @@ function ConsentBanner({ lang }: { lang: "en" | "ar" }) {
     document.cookie = `${CONSENT}=${granted ? "granted" : "denied"}; path=/; max-age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
     setOpen(false);
     // Google Consent Mode v2 (Google Tag Manager, see GoogleTag.tsx)
-    const w = window as unknown as { gtag?: (...a: unknown[]) => void };
+    const w = window as unknown as { gtag?: (...a: unknown[]) => void; loadClarity?: () => void };
     const v = granted ? "granted" : "denied";
     w.gtag?.("consent", "update", { ad_storage: v, ad_user_data: v, ad_personalization: v, analytics_storage: v });
+    if (granted) w.loadClarity?.(); // Microsoft Clarity
     start();
     if (!KEY) {
       // PostHog not configured
