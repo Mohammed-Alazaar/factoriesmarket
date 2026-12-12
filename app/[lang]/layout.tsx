@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import Analytics from "@/components/Analytics";
+import { GoogleTagHead, GoogleTagNoScript } from "@/components/GoogleTag";
 import SiteFooter from "@/components/SiteFooter";
 import { getAccount } from "@/lib/account";
 import SiteHeader from "@/components/SiteHeader";
@@ -60,10 +61,12 @@ export default async function RootLayout({ children, params }: { children: React
   return (
     <html lang={lang} dir={d.dir}>
       <body>
+        <GoogleTagNoScript />
         <SiteHeader lang={lang} d={d} />
         <main className="wrap main">{children}</main>
         <SiteFooter lang={lang} d={d} />
         <Analytics lang={lang} who={who} />
+        <GoogleTagHead />
       </body>
     </html>
   );

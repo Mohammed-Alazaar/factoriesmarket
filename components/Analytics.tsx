@@ -89,13 +89,19 @@ const texts = {
 function ConsentBanner({ lang }: { lang: "en" | "ar" }) {
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(readConsent() === null), []);
-  if (!open || !KEY) return null;
+  if (!open) return null;
   const t = texts[lang];
   const choose = (granted: boolean) => {
     document.cookie = `${CONSENT}=${granted ? "granted" : "denied"}; path=/; max-age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
     setOpen(false);
+    // Google Consent Mode v2 (Google Tag Manager, see GoogleTag.tsx)
+    const w = window as unknown as { gtag?: (...a: unknown[]) => void };
+    const v = granted ? "granted" : "denied";
+    w.gtag?.("consent", "update", { ad_storage: v, ad_user_data: v, ad_personalization: v, analytics_storage: v });
     start();
-    if (granted) {
+    if (!KEY) {
+      // PostHog not configured
+    } else if (granted) {
       posthog.opt_in_capturing();
       posthog.capture("$pageview", { page_type: pageType(window.location.pathname), locale: lang });
     } else {
