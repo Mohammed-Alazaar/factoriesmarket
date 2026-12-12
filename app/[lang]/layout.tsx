@@ -40,10 +40,6 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       images: [{ url: defaultImage, width: 1200, height: 630, alt: "Tawreedy" }],
     },
     twitter: { card: "summary_large_image", images: [defaultImage] },
-    verification: {
-      google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
-      other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined,
-    },
   };
 }
 
