@@ -9,14 +9,15 @@ export const revalidate = 0;
 
 type Entry = MetadataRoute.Sitemap[number];
 
-/** One entry per page, with its Arabic/English twin listed as an alternate. */
+/**
+ * One entry per page, English and Arabic. Language alternates (hreflang) are
+ * in each page's <head>, so they are left out here: with the xhtml namespace
+ * Chrome shows the sitemap as plain text instead of the XML tree.
+ */
 function both(path: string, opts: Omit<Entry, "url" | "alternates"> = {}): Entry[] {
-  const en = `${siteUrl}${localPath("en", path)}`;
-  const ar = `${siteUrl}${localPath("ar", path)}`;
-  const alternates = { languages: { en, ar } };
   return [
-    { url: en, alternates, ...opts },
-    { url: ar, alternates, ...opts },
+    { url: `${siteUrl}${localPath("en", path)}`, ...opts },
+    { url: `${siteUrl}${localPath("ar", path)}`, ...opts },
   ];
 }
 
