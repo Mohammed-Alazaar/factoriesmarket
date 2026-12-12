@@ -6,7 +6,7 @@ import SiteFooter from "@/components/SiteFooter";
 import { getAccount } from "@/lib/account";
 import SiteHeader from "@/components/SiteHeader";
 import { getDict, isLang, locales } from "@/lib/i18n";
-import { defaultImage, siteUrl } from "@/lib/site";
+import { defaultImage, defaultImageMeta, siteUrl } from "@/lib/site";
 import "../globals.css";
 
 // Pages show the signed-in user and live listings, so render on each request.
@@ -30,14 +30,22 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     },
     description,
     applicationName: "Tawreedy",
-    icons: { icon: "/icon.svg", apple: "/logo.png" },
+    icons: {
+      icon: [
+        { url: "/favicon.ico", sizes: "48x48" },
+        { url: "/icon.svg", type: "image/svg+xml" },
+        { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
+      ],
+      apple: { url: "/apple-touch-icon.png", sizes: "180x180" },
+    },
+    manifest: "/manifest.webmanifest",
     openGraph: {
       type: "website",
       siteName: ar ? "توريدي" : "Tawreedy",
       locale: ar ? "ar_JO" : "en_US",
       alternateLocale: ar ? ["en_US"] : ["ar_JO"],
       description,
-      images: [{ url: defaultImage, width: 1200, height: 630, alt: "Tawreedy" }],
+      images: [defaultImageMeta],
     },
     twitter: { card: "summary_large_image", images: [defaultImage] },
   };

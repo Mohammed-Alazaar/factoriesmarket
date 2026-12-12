@@ -2,8 +2,10 @@ import type { MetadataRoute } from "next";
 import { localPath, siteUrl } from "@/lib/site";
 import { createPublicClient, supabaseConfigured } from "@/lib/supabase/server";
 
-// Rebuilt at most once an hour.
-export const revalidate = 3600;
+// Built fresh on every request, so new products, companies, categories and
+// buying requests appear in the sitemap as soon as they are published.
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 type Entry = MetadataRoute.Sitemap[number];
 
@@ -32,15 +34,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!supabaseConfigured) return out;
 
   const sb = createPublicClient();
+  // Supabase returns at most 1,000 rows per request, so read in pages.
+  // A sitemap file holds up to 50,000 URLs; each page is listed in English and Arabic.
+  async function all<T>(query: (from: number, to: number) => PromiseLike<{ data: T[] | null }>, max = 12000): Promise<T[]> {
+    const rows: T[] = [];
+    for (let from = 0; from < max; from += 1000) {
+      const { data } = await query(from, from + 999);
+      if (!data?.length) break;
+      rows.push(...data);
+      if (data.length < 1000) break;
+    }
+    return rows;
+  }
   const [cats, products, companies, rfqs] = await Promise.all([
-    sb.from("categories").select("slug,updated_at").eq("is_active", true),
-    sb.from("products").select("id,updated_at").eq("status", "published").order("updated_at", { ascending: false }).limit(20000),
-    sb.from("companies").select("id,updated_at,kind").eq("status", "active").in("kind", ["seller", "both"]).limit(20000),
-    sb.from("rfqs").select("id,updated_at").eq("status", "open").eq("visibility", "public").limit(5000),
+    all<{ slug: string; updated_at: string }>((a, b) => sb.from("categories").select("slug,updated_at").eq("is_active", true).order("slug").range(a, b)),
+    all<{ id: string; updated_at: string }>((a, b) => sb.from("products").select("id,updated_at").eq("status", "published").order("updated_at", { ascending: false }).range(a, b)),
+    all<{ id: string; updated_at: string }>((a, b) => sb.from("companies").select("id,updated_at").eq("status", "active").in("kind", ["seller", "both"]).order("updated_at", { ascending: false }).range(a, b), 6000),
+    all<{ id: string; updated_at: string }>((a, b) => sb.from("rfqs").select("id,updated_at").eq("status", "open").eq("visibility", "public").order("updated_at", { ascending: false }).range(a, b), 3000),
   ]);
-  for (const c of cats.data ?? []) out.push(...both(`/products?category=${c.slug}`, { lastModified: c.updated_at, changeFrequency: "daily", priority: 0.7 }));
-  for (const p of products.data ?? []) out.push(...both(`/products/${p.id}`, { lastModified: p.updated_at, changeFrequency: "weekly", priority: 0.7 }));
-  for (const c of companies.data ?? []) out.push(...both(`/suppliers/${c.id}`, { lastModified: c.updated_at, changeFrequency: "weekly", priority: 0.7 }));
-  for (const r of rfqs.data ?? []) out.push(...both(`/buying-requests/${r.id}`, { lastModified: r.updated_at, changeFrequency: "daily", priority: 0.5 }));
+  for (const c of cats) out.push(...both(`/products?category=${c.slug}`, { lastModified: c.updated_at, changeFrequency: "daily", priority: 0.7 }));
+  for (const p of products) out.push(...both(`/products/${p.id}`, { lastModified: p.updated_at, changeFrequency: "weekly", priority: 0.7 }));
+  for (const c of companies) out.push(...both(`/suppliers/${c.id}`, { lastModified: c.updated_at, changeFrequency: "weekly", priority: 0.7 }));
+  for (const r of rfqs) out.push(...both(`/buying-requests/${r.id}`, { lastModified: r.updated_at, changeFrequency: "daily", priority: 0.5 }));
   return out;
 }
