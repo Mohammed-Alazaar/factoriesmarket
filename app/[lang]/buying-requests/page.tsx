@@ -9,7 +9,7 @@ import { getDict, href, tr, type Lang } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   const lang = (await params).lang as Lang;
-  return pageMeta(lang, "/buying-requests", getDict(lang).buyingRequests, tr(lang, "Live buying requests from business buyers. Suppliers can send quotes for free.", "طلبات شراء حالية من الشركات. يمكن للموردين إرسال عروض الأسعار مجاناً."));
+  return pageMeta(lang, "/buying-requests", getDict(lang).buyingRequests, tr(lang, "Live buying requests from business buyers in the Middle East and worldwide. Suppliers from any country can send quotes for free.", "طلبات شراء حالية من الشركات في الشرق الأوسط وحول العالم. يمكن للموردين من أي دولة إرسال عروض الأسعار مجاناً."));
 }
 
 export default async function RequestsPage({

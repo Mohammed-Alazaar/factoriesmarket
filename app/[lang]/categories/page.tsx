@@ -8,7 +8,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const lang = (await params).lang as Lang;
   return {
     title: tr(lang, "All Product Categories", "جميع فئات المنتجات"),
-    description: tr(lang, "Browse every product category on Factories Market and find manufacturers and suppliers by sector.", "تصفح جميع فئات المنتجات في سوق المصانع وابحث عن المصانع والموردين حسب القطاع."),
+    description: tr(lang, "Browse every product category on Tawreedy and find manufacturers and suppliers worldwide that supply the Middle East.", "تصفح جميع فئات المنتجات في توريدي وابحث عن المصانع والموردين من حول العالم الذين يوردون إلى الشرق الأوسط."),
     alternates: alternates(lang, "/categories"),
   };
 }

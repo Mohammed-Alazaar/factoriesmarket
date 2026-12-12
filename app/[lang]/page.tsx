@@ -20,9 +20,9 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   const ld = {
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "Organization", "@id": `${siteUrl}/#org`, name: "Factories Market", url: siteUrl, logo: `${siteUrl}/icon.svg` },
+      { "@type": "Organization", "@id": `${siteUrl}/#org`, name: "Tawreedy", alternateName: "توريدي", url: siteUrl, logo: `${siteUrl}/logo.png`, description: "Global B2B marketplace connecting manufacturers and suppliers worldwide with business buyers in the Middle East.", areaServed: ["Worldwide", "Middle East"] },
       {
-        "@type": "WebSite", name: lang === "ar" ? "سوق المصانع" : "Factories Market", url: siteUrl + (lang === "ar" ? "/ar" : ""), inLanguage: lang,
+        "@type": "WebSite", name: lang === "ar" ? "توريدي" : "Tawreedy", alternateName: lang === "ar" ? "Tawreedy" : "توريدي", url: siteUrl + (lang === "ar" ? "/ar" : ""), inLanguage: lang,
         publisher: { "@id": `${siteUrl}/#org` },
         potentialAction: { "@type": "SearchAction", target: `${siteUrl}${lang === "ar" ? "/ar" : ""}/products?q={search_term_string}`, "query-input": "required name=search_term_string" },
       },
@@ -43,10 +43,10 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </div>
           <span className="crates" aria-hidden="true">
             <svg width="180" height="180" viewBox="0 0 64 64">
-              <rect x="10" y="8" width="14" height="48" fill="#fff" />
-              <rect x="27" y="8" width="27" height="14" fill="#fff" />
-              <rect x="27" y="25" width="17" height="14" fill="#fff" />
-              <rect x="40" y="42" width="14" height="14" fill="#fff" />
+              <circle cx="32" cy="32" r="27" fill="none" stroke="#fff" strokeWidth="2" />
+              <path d="M5 26Q32 15 59 26V33Q32 22 5 33Z" fill="#fff" />
+              <rect x="27" y="23" width="10" height="36" fill="#fff" />
+              <path d="M6 46Q32 37 58 46V49Q32 40 6 49Z" fill="#fff" />
             </svg>
           </span>
         </div>
@@ -72,6 +72,20 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </div>
         </div>
       </div>
+
+      <section className="box suppliers-cta">
+        <div className="box-body">
+          <div>
+            <h2>{lang === "ar" ? "هل تورّد إلى الشرق الأوسط؟" : "Supplying the Middle East?"}</h2>
+            <p>
+              {lang === "ar"
+                ? "سواء كان مصنعك في الصين أو تركيا أو الهند أو أوروبا أو أي دولة أخرى، أضف شركتك ومنتجاتك مجاناً واستقبل طلبات الشراء من الشركات في السعودية والإمارات والخليج والأردن والعراق ومصر."
+                : "Whether your factory is in China, Turkey, India, Europe or anywhere else, list your company and products free and receive buying requests from businesses in Saudi Arabia, the UAE, the Gulf, Jordan, Iraq and Egypt."}
+            </p>
+          </div>
+          <Link className="btn btn-navy" href={L("/join")}>{d.bannerSuppliers}</Link>
+        </div>
+      </section>
 
       <Box title={d.newProducts} more={<Link href={L("/products")}>{d.more}</Link>}>
         <div className="grid">

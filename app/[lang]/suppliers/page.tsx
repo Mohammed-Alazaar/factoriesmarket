@@ -13,7 +13,7 @@ import { employees, label } from "@/lib/labels";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   const lang = (await params).lang as Lang;
-  return pageMeta(lang, "/suppliers", getDict(lang).manufacturerDirectory, tr(lang, "Find factories, manufacturers and suppliers by country, sector and verification.", "ابحث عن المصانع والموردين حسب الدولة والقطاع والتوثيق."));
+  return pageMeta(lang, "/suppliers", getDict(lang).manufacturerDirectory, tr(lang, "Directory of manufacturers, exporters and suppliers from around the world that supply the Middle East. Filter by country, sector and verification.", "دليل المصانع والمصدّرين والموردين من حول العالم الذين يوردون إلى الشرق الأوسط. ابحث حسب الدولة والقطاع والتوثيق."));
 }
 
 type SP = { q?: string; category?: string; country?: string; type?: string; verified?: string };

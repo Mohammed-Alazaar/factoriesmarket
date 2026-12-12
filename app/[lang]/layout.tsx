@@ -20,24 +20,24 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const { lang } = await params;
   const ar = lang === "ar";
   const description = ar
-    ? "منصة B2B مجانية تربط المصانع والموردين بالمشترين من الشركات."
-    : "A free B2B marketplace connecting factories and manufacturers with business buyers.";
+    ? "توريدي منصة B2B عالمية مجانية تربط المصانع والموردين من كل دول العالم بالمشترين في الشرق الأوسط والخليج. اعرض منتجاتك واستقبل طلبات الشراء."
+    : "Tawreedy is a free global B2B marketplace connecting manufacturers and suppliers worldwide with business buyers in the Middle East and the Gulf. List products and receive buying requests.";
   return {
     metadataBase: new URL(siteUrl),
     title: {
-      default: ar ? "سوق المصانع | Factories Market" : "Factories Market | B2B Marketplace for Manufacturers",
-      template: ar ? "%s | سوق المصانع" : "%s | Factories Market",
+      default: ar ? "توريدي | منصة الموردين العالمية للتوريد إلى الشرق الأوسط" : "Tawreedy | Global B2B Marketplace for Suppliers to the Middle East",
+      template: ar ? "%s | توريدي" : "%s | Tawreedy",
     },
     description,
-    applicationName: "Factories Market",
-    icons: { icon: "/icon.svg" },
+    applicationName: "Tawreedy",
+    icons: { icon: "/icon.svg", apple: "/logo.png" },
     openGraph: {
       type: "website",
-      siteName: ar ? "سوق المصانع" : "Factories Market",
+      siteName: ar ? "توريدي" : "Tawreedy",
       locale: ar ? "ar_JO" : "en_US",
       alternateLocale: ar ? ["en_US"] : ["ar_JO"],
       description,
-      images: [{ url: defaultImage, width: 1200, height: 630, alt: "Factories Market" }],
+      images: [{ url: defaultImage, width: 1200, height: 630, alt: "Tawreedy" }],
     },
     twitter: { card: "summary_large_image", images: [defaultImage] },
     verification: {

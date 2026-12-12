@@ -19,13 +19,13 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   if (f) {
     const name = t(f.cat.name, lang);
     return {
-      title: ar ? `${name} - موردون ومصانع` : `${name} - Manufacturers & Suppliers`,
-      description: ar ? `تصفح منتجات ${name} من مصانع وموردين موثوقين. تواصل مباشرة واطلب عروض أسعار مجاناً.` : `Browse ${name} from factories and suppliers. Contact them directly and request quotes for free.`,
+      title: ar ? `${name} - موردون ومصانع للتوريد إلى الشرق الأوسط` : `${name} - Manufacturers & Suppliers for the Middle East`,
+      description: ar ? `تصفح منتجات ${name} من مصانع وموردين من حول العالم يوردون إلى الشرق الأوسط والخليج. تواصل مباشرة واطلب عروض أسعار مجاناً.` : `Browse ${name} from manufacturers and suppliers worldwide that supply the Middle East and the Gulf. Contact them directly and request quotes for free.`,
       alternates: alternates(lang, `/products?category=${f.cat.slug}`),
       robots: sp.q ? { index: false } : undefined,
     };
   }
-  return { ...pageMeta(lang, "/products", getDict(lang).products, tr(lang, "Browse products from factories and manufacturers. Contact suppliers directly for free.", "تصفح منتجات المصانع والموردين وتواصل معهم مباشرة مجاناً.")), robots: sp.q ? { index: false } : undefined };
+  return { ...pageMeta(lang, "/products", getDict(lang).products, tr(lang, "Browse products from manufacturers and suppliers worldwide that export to the Middle East and the Gulf. Contact suppliers directly for free.", "تصفح منتجات المصانع والموردين من حول العالم الذين يصدّرون إلى الشرق الأوسط والخليج، وتواصل معهم مباشرة مجاناً.")), robots: sp.q ? { index: false } : undefined };
 }
 
 type SP = { q?: string; category?: string; country?: string; type?: string; verified?: string; sort?: string };

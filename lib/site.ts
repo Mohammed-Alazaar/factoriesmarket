@@ -5,7 +5,7 @@ import type { Lang } from "./i18n";
 export const siteUrl = (
   process.env.NEXT_PUBLIC_SITE_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "") ||
-  "https://factoriesmarket.vercel.app"
+  "https://www.tawreedy.com"
 ).replace(/\/$/, "");
 
 /** Path in a given language: English at the root, Arabic under /ar. */
