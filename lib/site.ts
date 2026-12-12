@@ -20,7 +20,8 @@ export function alternates(lang: Lang, path: string): Metadata["alternates"] {
 }
 
 /** Social preview image used when a page has no picture of its own. */
-export const defaultImage = "/og.png";
+export const defaultImage = "/tawreedy-share.png";
+export const defaultImageMeta = { url: defaultImage, width: 1200, height: 630, type: "image/png", alt: "Tawreedy" };
 
 /** Standard page metadata: title, description, canonical, and social preview. */
 export function pageMeta(lang: Lang, path: string, title: string, description?: string, image?: string | null): Metadata {
@@ -32,7 +33,7 @@ export function pageMeta(lang: Lang, path: string, title: string, description?: 
       title,
       description,
       url: localPath(lang, path),
-      images: [{ url: image || defaultImage }],
+      images: [image ? { url: image } : defaultImageMeta],
     },
     twitter: { card: image ? "summary" : "summary_large_image", title, description, images: [image || defaultImage] },
   };
