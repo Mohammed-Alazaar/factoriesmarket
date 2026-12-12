@@ -53,9 +53,9 @@ export default async function SiteHeader({ lang, d }: { lang: Lang; d: Dict }) {
       <div className="notice">{d.previewNotice2}</div>
       <header className="header">
         <div className="wrap">
-          <Link href={href(lang, "/")} className="logo" aria-label="Factories Market">
+          <Link href={href(lang, "/")} className="logo" aria-label="Tawreedy">
             <CrateMark />
-            <span dir="ltr">Factories Market</span>
+            <span dir="ltr">Tawreedy</span>
           </Link>
           <SearchBar
             base={base}

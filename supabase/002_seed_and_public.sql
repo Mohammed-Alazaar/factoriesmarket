@@ -1,4 +1,4 @@
--- Factories Market: starter reference data + public read rules for the website.
+-- Tawreedy: starter reference data + public read rules for the website.
 -- Safe to run once after 001_schema.sql.
 
 insert into countries (code, name_en, name_ar, region, currency) values

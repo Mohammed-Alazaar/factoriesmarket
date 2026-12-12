@@ -40,7 +40,7 @@ export default async function Overview({ params }: { params: Promise<{ lang: str
     return (
       <Box as="h1" title={tr(lang, "Set up your company", "أنشئ ملف شركتك")}>
         <div className="box-body">
-          <p style={{ marginTop: 0 }}>{tr(lang, "Every account on Factories Market belongs to a company. Add yours to start buying or selling.", "كل حساب في سوق المصانع يتبع لشركة. أضف شركتك لتبدأ الشراء أو البيع.")}</p>
+          <p style={{ marginTop: 0 }}>{tr(lang, "Every account on Tawreedy belongs to a company. Add yours to start buying or selling.", "كل حساب في توريدي يتبع لشركة. أضف شركتك لتبدأ الشراء أو البيع.")}</p>
           <ActionForm action={createCompanyAction} messages={formMessages(d)} lang={lang}>
             <label>{d.companyName}<input name="name" required /></label>
             <label>{tr(lang, "I want to", "أريد أن")}

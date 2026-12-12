@@ -1,6 +1,6 @@
-# Factories Market
+# Tawreedy
 
-factoriesmarket.com, a B2B marketplace that connects factories with business buyers.
+Tawreedy.com (توريدي), a global B2B marketplace. Manufacturers and suppliers from every country list their products and reach business buyers, starting with buyers in the Middle East and the Gulf.
 
 - Next.js (App Router), English at `/` and Arabic (RTL) at `/ar`; Supabase (database, auth, storage); PostHog (EU) analytics with cookie consent; hosted on Vercel.
 - Public site: home, products (search, category, supplier country, business type, verified only, price sort), product page (photos, prices, specs, inquiry form, save, report), manufacturer directory, supplier profile (capabilities, certificates, markets, reviews, verified badge), buying requests and their detail pages with a quote form, post a buying request.

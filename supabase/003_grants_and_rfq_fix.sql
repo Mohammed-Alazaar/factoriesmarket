@@ -1,4 +1,4 @@
--- Factories Market: fix 1 of 2 — table permissions for the website's API roles.
+-- Tawreedy: fix 1 of 2 — table permissions for the website's API roles.
 -- New Supabase projects don't grant tables to the API roles automatically.
 -- Row-level security (already on for every table) still decides which rows each person can see or change.
 grant usage on schema public to anon, authenticated, service_role;

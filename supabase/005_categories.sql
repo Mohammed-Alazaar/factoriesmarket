@@ -1,4 +1,4 @@
--- Factories Market: step 5 — full product category list (24 sectors, with sub-categories).
+-- Tawreedy: step 5 — full product category list (24 sectors, with sub-categories).
 -- Run once in the Supabase SQL Editor. Safe to run again: it updates names and adds what is missing.
 
 insert into categories (slug, name_en, name_ar, level, sort_order, is_active) values

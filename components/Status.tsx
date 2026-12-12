@@ -10,7 +10,7 @@ export default function Status({ map, value, lang }: { map: Record<string, [stri
 export function Verified({ level, lang }: { level: string | null | undefined; lang: Lang }) {
   if (!level || !["documents", "video_call", "onsite_audit"].includes(level)) return null;
   return (
-    <span className="verified" title={lang === "ar" ? "تم التحقق من وثائق الشركة" : "Company documents checked by Factories Market"}>
+    <span className="verified" title={lang === "ar" ? "تحقق توريدي من وثائق الشركة" : "Company documents checked by Tawreedy"}>
       ✓ {lang === "ar" ? "مورد موثق" : "Verified"}
     </span>
   );

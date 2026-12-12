@@ -5,7 +5,7 @@ import { getDict, href, tr, type Lang } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   const lang = (await params).lang as Lang;
-  return pageMeta(lang, "/about", getDict(lang).aboutUs, tr(lang, "About Factories Market, a free B2B marketplace for factories, manufacturers and business buyers.", "تعرّف على سوق المصانع، منصة B2B مجانية للمصانع والموردين والمشترين."));
+  return pageMeta(lang, "/about", getDict(lang).aboutUs, tr(lang, "About Tawreedy, a free global B2B marketplace for manufacturers and suppliers worldwide who supply buyers in the Middle East.", "عن توريدي، منصة B2B عالمية مجانية للمصانع والموردين من حول العالم الذين يوردون للمشترين في الشرق الأوسط."));
 }
 
 export default async function AboutPage({ params }: { params: Promise<{ lang: string }> }) {

@@ -1,4 +1,4 @@
--- Factories Market: step 4 — dashboards, messaging and admin.
+-- Tawreedy: step 4 — dashboards, messaging and admin.
 -- Run once in the Supabase SQL Editor.
 
 -- 1. Analytics events: a catch-all partition so view counters keep working after March 2027.

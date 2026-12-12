@@ -10,7 +10,7 @@ import { formMessages, getDict, href, tr, type Lang } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   const lang = (await params).lang as Lang;
-  return pageMeta(lang, "/join", getDict(lang).joinFree, tr(lang, "Create a free account to list your products or source from factories.", "أنشئ حساباً مجانياً لعرض منتجاتك أو الشراء من المصانع."));
+  return pageMeta(lang, "/join", getDict(lang).joinFree, tr(lang, "Suppliers and manufacturers from any country: list your products free and reach business buyers across the Middle East and the Gulf.", "للموردين والمصانع من أي دولة: اعرض منتجاتك مجاناً وتواصل مع المشترين من الشركات في الشرق الأوسط والخليج."));
 }
 
 export default async function JoinPage({ params }: { params: Promise<{ lang: string }> }) {
