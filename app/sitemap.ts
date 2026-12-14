@@ -52,7 +52,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     all<{ slug: string; updated_at: string }>((a, b) => sb.from("categories").select("slug,updated_at").eq("is_active", true).order("slug").range(a, b)),
     all<{ id: string; updated_at: string }>((a, b) => sb.from("products").select("id,updated_at").eq("status", "published").order("updated_at", { ascending: false }).range(a, b)),
     all<{ id: string; updated_at: string }>((a, b) => sb.from("companies").select("id,updated_at").eq("status", "active").in("kind", ["seller", "both"]).order("updated_at", { ascending: false }).range(a, b), 6000),
-    all<{ id: string; updated_at: string; slug: string }>((a, b) => sb.from("rfqs").select("id,updated_at").eq("status", "open").eq("visibility", "public").order("updated_at", { ascending: false }).range(a, b), 3000),
+    all<{ id: string; updated_at: string }>((a, b) => sb.from("rfqs").select("id,updated_at").eq("status", "open").eq("visibility", "public").order("updated_at", { ascending: false }).range(a, b), 3000),
     all<{ slug: string; updated_at: string; published_at: string }>((a, b) => sb.from("blog_posts").select("slug,updated_at,published_at").eq("status", "published").eq("noindex", false).not("published_at", "is", null).lte("published_at", new Date().toISOString()).order("published_at", { ascending: false }).range(a, b), 12000),
   ]);
   for (const c of cats) out.push(...both(`/products?category=${c.slug}`, { lastModified: c.updated_at, changeFrequency: "daily", priority: 0.7 }));
