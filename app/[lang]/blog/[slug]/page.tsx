@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BlogContent from "@/components/BlogContent";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/session";
