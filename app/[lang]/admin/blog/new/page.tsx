@@ -11,7 +11,7 @@ export default async function NewBlogPost({ params, searchParams }: { params: Pr
   const sb=db();
   const [{data: categories},{data: post}]=await Promise.all([
     sb.from("blog_categories").select("id,name_en,name_ar").order("name_en"),
-    query.id ? sb.from("blog_posts").select("*").eq("id",query.id).maybeSingle() : Promise.resolve({data:null})
+    query.id ? sb.from("blog_posts").select("*,blog_post_tags(blog_tags(name_en,name_ar))").eq("id",query.id).maybeSingle() : Promise.resolve({data:null})
   ]);
   const p=post as any;
   const field=(name:string)=>p?.[name]??"";
@@ -35,6 +35,8 @@ export default async function NewBlogPost({ params, searchParams }: { params: Pr
           <label>Open Graph / Twitter image URL<input type="url" name="og_image_url" defaultValue={field("og_image_url")}/></label>
           <label>Author<input name="author_name" defaultValue={field("author_name")||"Tawreedy Editorial Team"}/></label>
           <label>Category<select name="category_id" defaultValue={field("category_id")}><option value="">—</option>{(categories??[]).map(c=><option key={c.id} value={c.id}>{lang==="ar"?c.name_ar:c.name_en}</option>)}</select></label>
+          <label>Tags (English, comma separated)<input name="tags_en" defaultValue={(p?.blog_post_tags??[]).map((x:any)=>x.blog_tags?.name_en).filter(Boolean).join(", ")}/></label>
+          <label>الوسوم (بالعربية، افصل بينها بفاصلة)<input name="tags_ar" dir="rtl" defaultValue={(p?.blog_post_tags??[]).map((x:any)=>x.blog_tags?.name_ar).filter(Boolean).join("، ")}/></label>
         </div>
       </fieldset>
       <fieldset><legend>SEO · Search and social metadata</legend>
