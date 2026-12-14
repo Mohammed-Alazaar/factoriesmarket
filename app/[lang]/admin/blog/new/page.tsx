@@ -57,7 +57,7 @@ export default async function NewBlogPost({ params, searchParams }: { params: Pr
         <label>Status<select name="status" defaultValue={field("status")||"draft"}><option value="draft">Draft</option><option value="published">Published</option><option value="scheduled">Scheduled</option><option value="archived">Archived</option></select></label>
         <label>Schedule date/time<input type="datetime-local" name="scheduled_at" defaultValue={field("scheduled_at")?new Date(field("scheduled_at")).toISOString().slice(0,16):""}/></label>
       </div>
-      <p className="muted">Write content as plain text with paragraphs. Add internal links using full Tawreedy URLs in the article copy; related articles will also be linked automatically.</p>
+      <p className="muted">Markdown is supported: use ## for headings, **bold**, - for lists, and [link text](/products) for internal links. Related articles are linked automatically.</p>
       <div><button className="btn btn-navy" type="submit">{tr(lang,"Save article","حفظ المقال")}</button></div>
     </form>
   </section>;
