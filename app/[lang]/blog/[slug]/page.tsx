@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/session";
 import { href, type Lang } from "@/lib/i18n";
-import { alternates, jsonLd, siteUrl } from "@/lib/site";
+import { jsonLd, siteUrl } from "@/lib/site";
 
 async function getPost(slug:string){const {data}=await db().from("blog_posts").select("*,blog_categories(name_en,name_ar,slug)").eq("slug",slug).eq("status","published").eq("noindex",false).lte("published_at",new Date().toISOString()).maybeSingle();return data;}
 export async function generateMetadata({params}:{params:Promise<{lang:string;slug:string}>}):Promise<Metadata>{
