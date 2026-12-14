@@ -42,6 +42,17 @@ export async function saveBlogPostAction(form: FormData) {
     ? await sb.from("blog_posts").update(row).eq("id", id)
     : await sb.from("blog_posts").insert(row);
   if (result.error) redirect(href(lang, "/admin/blog/new") + "?error=" + encodeURIComponent(result.error.message));
+  const { data: saved } = await sb.from("blog_posts").select("id").eq("slug", slug).single();
+  if (saved) {
+    const enTags = str(form, "tags_en").split(/[,،\\n]/).map(x=>x.trim()).filter(Boolean).slice(0,20);
+    const arTags = str(form, "tags_ar").split(/[,،\\n]/).map(x=>x.trim()).filter(Boolean).slice(0,20);
+    const tagRows = enTags.map((name_en, i) => ({ name_en, name_ar: arTags[i] || name_en, slug: slugify(name_en) || `tag-${i}` }));
+    if (tagRows.length) {
+      const { data: tags } = await sb.from("blog_tags").upsert(tagRows, { onConflict: "slug" }).select("id");
+      await sb.from("blog_post_tags").delete().eq("post_id", saved.id);
+      if (tags?.length) await sb.from("blog_post_tags").insert(tags.map(t => ({ post_id: saved.id, tag_id: t.id })));
+    }
+  if (result.error) redirect(href(lang, "/admin/blog/new") + "?error=" + encodeURIComponent(result.error.message));
   revalidatePath("/"); revalidatePath("/ar"); revalidatePath("/blog"); revalidatePath("/ar/blog"); revalidatePath("/sitemap.xml");
   redirect(href(lang, "/admin/blog") + "?saved=1");
 }
