@@ -11,7 +11,7 @@ export async function generateMetadata({params}:{params:Promise<{lang:string;slu
  const {lang,slug}=await params;const p=await getPost(slug);if(!p)return {};
  const ar=lang==="ar";const title=(ar?p.seo_title_ar:p.seo_title_en)||(ar?p.title_ar:p.title_en);const description=(ar?p.seo_description_ar:p.seo_description_en)||(ar?p.excerpt_ar:p.excerpt_en)||"";
  const canonical=p.canonical_url||href(lang,"/blog/"+slug);
- return {title,description,alternates:{canonical,languages:{en:href("en","/blog/"+slug),ar:href("ar","/blog/"+slug),"x-default":href("en","/blog/"+slug)}},robots:p.noindex?{index:false,follow:true}:undefined,openGraph:{type:"article",title,description,url:canonical,siteName:"Tawreedy",publishedTime:p.published_at,modifiedTime:p.updated_at,authors:[p.author_name],images:[p.og_image_url||p.cover_image_url||"/tawreedy-share.png"]},twitter:{card:"summary_large_image",title,description,images:[p.og_image_url||p.cover_image_url||"/tawreedy-share.png"]}};
+ return {title,description,alternates:{canonical,languages:{en:href("en","/blog/"+slug),ar:href("ar","/blog/"+slug),"x-default":href("en","/blog/"+slug)}},robots:p.noindex?{index:false,follow:true}:undefined,openGraph:{type:"article",title,description,url:canonical,siteName:"Tawreedy",publishedTime:p.published_at||undefined,modifiedTime:p.updated_at||undefined,authors:[p.author_name],images:[p.og_image_url||p.cover_image_url||"/tawreedy-share.png"]},twitter:{card:"summary_large_image",title,description,images:[p.og_image_url||p.cover_image_url||"/tawreedy-share.png"]}};
 }
 export default async function BlogArticle({params}:{params:Promise<{lang:string;slug:string}>}){
  const {lang,slug}=await params;const p=await getPost(slug);if(!p)notFound();const ar=lang==="ar";const title=ar?p.title_ar:p.title_en;const description=(ar?p.seo_description_ar:p.seo_description_en)||(ar?p.excerpt_ar:p.excerpt_en)||"";
@@ -23,7 +23,7 @@ export default async function BlogArticle({params}:{params:Promise<{lang:string;
  {p.cover_image_url&&<img src={p.cover_image_url} alt={title} style={{width:"100%",maxHeight:420,objectFit:"cover"}}/>}
  <div className="box-body"><h1>{title}</h1><p className="muted">{p.author_name} · {new Date(p.published_at).toLocaleDateString(ar?"ar":"en")}</p>
  {description&&<p><strong>{description}</strong></p>}
- <div className="blog-content" dir={ar?"rtl":"ltr"}>{content.split(/\n\s*\n/).filter(Boolean).map((paragraph:string,i:number)=><p key={i}>{paragraph.split("\n").map((line:string,j:number)=><span key={j}>{j>0&&<br/>}{line}</span>)}</p>)}</div>
+ <div dir={ar?"rtl":"ltr"}><BlogContent content={content}/></div>
  </div></article>
  {!!related?.length&&<section className="box"><header className="box-head"><h2>{ar?"مقالات ذات صلة":"Related articles"}</h2></header><ul className="rfq">{related.map(r=><li key={r.id}><Link href={href(lang,"/blog/"+r.slug)}>{ar?r.title_ar:r.title_en}</Link></li>)}</ul></section>}</>;
 }
