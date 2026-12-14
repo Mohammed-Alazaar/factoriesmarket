@@ -126,3 +126,12 @@ create policy blog_post_tags_admin_all on public.blog_post_tags
 
 grant select on public.blog_posts, public.blog_categories, public.blog_tags, public.blog_post_tags to anon, authenticated;
 grant insert, update, delete on public.blog_posts, public.blog_categories, public.blog_tags, public.blog_post_tags to authenticated;
+
+insert into public.blog_categories (slug, name_en, name_ar, description_en, description_ar) values
+  ('global-sourcing', 'Global Sourcing', 'التوريد العالمي', 'Sourcing strategies and supplier discovery worldwide.', 'استراتيجيات التوريد واكتشاف الموردين حول العالم.'),
+  ('international-trade', 'International Trade', 'التجارة الدولية', 'Practical guidance on cross-border trade and trade operations.', 'إرشادات عملية حول التجارة عبر الحدود وعمليات الاستيراد والتصدير.'),
+  ('manufacturing', 'Manufacturing', 'التصنيع', 'Manufacturing processes, quality, and factory operations.', 'عمليات التصنيع والجودة وإدارة المصانع.'),
+  ('wholesale', 'Wholesale', 'تجارة الجملة', 'Wholesale markets, pricing, and distribution.', 'أسواق الجملة والتسعير والتوزيع.'),
+  ('b2b-procurement', 'B2B Procurement', 'المشتريات بين الشركات', 'Procurement workflows and business purchasing.', 'عمليات المشتريات والشراء بين الشركات.'),
+  ('export', 'Export', 'التصدير', 'Export readiness, documentation, and market expansion.', 'الاستعداد للتصدير والوثائق والتوسع في الأسواق.')
+on conflict (slug) do nothing;
