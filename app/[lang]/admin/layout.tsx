@@ -31,6 +31,7 @@ export default async function AdminLayout({ children, params }: { children: Reac
             { href: h("/admin/users"), label: tr(lang, "Users", "المستخدمون") },
             { href: h("/admin/moderation"), label: tr(lang, "Verification & reports", "التوثيق والبلاغات"), badge: (v.count ?? 0) + (r.count ?? 0) + (rv.count ?? 0) },
             { href: h("/admin/insights"), label: tr(lang, "Demand insights & categories", "مؤشرات الطلب والفئات") },
+            { href: h("/admin/blog"), label: tr(lang, "Blog & SEO", "المقالات وSEO") },
             { href: h("/dashboard"), label: tr(lang, "Back to my dashboard", "العودة إلى لوحتي"), group: "—" },
           ]}
         />
