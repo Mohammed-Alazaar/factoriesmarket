@@ -28,6 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...both("/suppliers", { changeFrequency: "daily", priority: 0.9 }),
     ...both("/buying-requests", { changeFrequency: "daily", priority: 0.8 }),
     ...both("/categories", { changeFrequency: "weekly", priority: 0.8 }),
+    ...both("/blog", { changeFrequency: "daily", priority: 0.8 }),
     ...both("/post-request", { changeFrequency: "monthly", priority: 0.6 }),
     ...both("/join", { changeFrequency: "monthly", priority: 0.5 }),
     ...both("/about", { changeFrequency: "monthly", priority: 0.4 }),
@@ -47,15 +48,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
     return rows;
   }
-  const [cats, products, companies, rfqs] = await Promise.all([
+  const [cats, products, companies, rfqs, posts] = await Promise.all([
     all<{ slug: string; updated_at: string }>((a, b) => sb.from("categories").select("slug,updated_at").eq("is_active", true).order("slug").range(a, b)),
     all<{ id: string; updated_at: string }>((a, b) => sb.from("products").select("id,updated_at").eq("status", "published").order("updated_at", { ascending: false }).range(a, b)),
     all<{ id: string; updated_at: string }>((a, b) => sb.from("companies").select("id,updated_at").eq("status", "active").in("kind", ["seller", "both"]).order("updated_at", { ascending: false }).range(a, b), 6000),
-    all<{ id: string; updated_at: string }>((a, b) => sb.from("rfqs").select("id,updated_at").eq("status", "open").eq("visibility", "public").order("updated_at", { ascending: false }).range(a, b), 3000),
+    all<{ id: string; updated_at: string; slug: string }>((a, b) => sb.from("rfqs").select("id,updated_at").eq("status", "open").eq("visibility", "public").order("updated_at", { ascending: false }).range(a, b), 3000),
+    all<{ slug: string; updated_at: string; published_at: string }>((a, b) => sb.from("blog_posts").select("slug,updated_at,published_at").eq("status", "published").eq("noindex", false).not("published_at", "is", null).lte("published_at", new Date().toISOString()).order("published_at", { ascending: false }).range(a, b), 12000),
   ]);
   for (const c of cats) out.push(...both(`/products?category=${c.slug}`, { lastModified: c.updated_at, changeFrequency: "daily", priority: 0.7 }));
   for (const p of products) out.push(...both(`/products/${p.id}`, { lastModified: p.updated_at, changeFrequency: "weekly", priority: 0.7 }));
   for (const c of companies) out.push(...both(`/suppliers/${c.id}`, { lastModified: c.updated_at, changeFrequency: "weekly", priority: 0.7 }));
   for (const r of rfqs) out.push(...both(`/buying-requests/${r.id}`, { lastModified: r.updated_at, changeFrequency: "daily", priority: 0.5 }));
+  for (const p of posts) out.push(...both(`/blog/${p.slug}`, { lastModified: p.updated_at, changeFrequency: "monthly", priority: 0.7 }));
   return out;
 }
