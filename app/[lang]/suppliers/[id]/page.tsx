@@ -3,14 +3,14 @@ import { notFound } from "next/navigation";
 import Box from "@/components/Box";
 import ContactForm from "@/components/ContactForm";
 import { CrateMark } from "@/components/Logo";
-import ProductCard, { SampleTag } from "@/components/ProductCard";
+import ProductCard from "@/components/ProductCard";
 import ReportButton from "@/components/ReportButton";
 import SaveButton from "@/components/SaveButton";
 import { Verified } from "@/components/Status";
 import { TrackView } from "@/components/Track";
 import { getAccount } from "@/lib/account";
 import { getSupplier, t } from "@/lib/db";
-import { jsonLd, localPath, noIndex, pageMeta, siteUrl } from "@/lib/site";
+import { jsonLd, localPath, pageMeta, siteUrl } from "@/lib/site";
 import { logEvent } from "@/lib/events";
 import { getDict, href, tr, type Lang } from "@/lib/i18n";
 import { employees, label, moneyRanges } from "@/lib/labels";
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const place = [t(s.city, L), t(s.country, L)].filter(Boolean).join(", ");
   const title = `${t(s.name, L)}${t(s.type, L) ? ` - ${t(s.type, L)}` : ""}${place ? `, ${place}` : ""}`;
   const desc = (t(s.about, L) || `${t(s.name, L)}: ${t(s.products, L)}`).replace(/\s+/g, " ").slice(0, 160);
-  return { ...pageMeta(L, `/suppliers/${id}`, title, desc, s.logo), ...(s.sample ? noIndex : {}) };
+  return { ...pageMeta(L, `/suppliers/${id}`, title, desc, s.logo) };
 }
 
 const stars = (n: number) => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
@@ -44,7 +44,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ lang:
   // Extra profile details for real companies.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let extra: any = null;
-  if (!s.sample) {
+  {
     const sb = await createClient();
     const [c, cap, certs, markets, reviews] = await Promise.all([
       sb.from("companies").select("website,phone,cover_url,revenue_range,export_share_pct,languages,video_url,verification_level").eq("id", id).maybeSingle(),
@@ -65,7 +65,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ lang:
     ? [cap.oem && "OEM", cap.odm && "ODM", cap.private_label && tr(lang, "Private label", "علامة خاصة"), cap.rnd_team && tr(lang, "R&D team", "فريق بحث وتطوير"), cap.qc_lab && tr(lang, "QC lab", "مختبر جودة")].filter(Boolean)
     : [];
 
-  const ld = s.sample ? null : {
+  const ld = {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: t(s.name, lang),
@@ -80,7 +80,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ lang:
   return (
     <>
       {ld && <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ld)} />}
-      <TrackView event="company_profile_viewed" props={{ company_id: s.id, is_sample: s.sample }} />
+      <TrackView event="company_profile_viewed" props={{ company_id: s.id }} />
       <div className="crumbs">
         <Link href={href(lang, "/")}>{d.home}</Link> › <Link href={href(lang, "/suppliers")}>{d.manufacturers}</Link> › {t(s.name, lang)}
       </div>
@@ -96,7 +96,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ lang:
           <div className="info">
             <h1>
               {t(s.name, lang)}
-              <SampleTag show={s.sample} d={d} /> <Verified level={extra?.c?.verification_level} lang={lang} />
+              <Verified level={extra?.c?.verification_level} lang={lang} />
             </h1>
             <span className="muted">
               {[t(s.type, lang), loc, s.year ? `${tr(lang, "Since", "منذ")} ${s.year}` : "", s.employees ? `${label(employees, s.employees, lang)} ${tr(lang, "staff", "موظف")}` : ""].filter(Boolean).join(" · ")}
@@ -105,7 +105,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ lang:
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <a href="#contact" className="btn btn-navy">{d.contactNow}</a>
-            {!s.sample && <SaveButton lang={lang} type="company" id={s.id} back={back} />}
+            {<SaveButton lang={lang} type="company" id={s.id} back={back} />}
           </div>
         </div>
       </section>
@@ -127,7 +127,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ lang:
                 {acc && extra?.c?.website && (<><dt>{tr(lang, "Website", "الموقع")}</dt><dd dir="ltr"><a href={extra.c.website.startsWith("http") ? extra.c.website : `https://${extra.c.website}`} rel="nofollow noopener" target="_blank">{extra.c.website}</a></dd></>)}
                 {acc && extra?.c?.phone && (<><dt>{tr(lang, "Phone", "الهاتف")}</dt><dd dir="ltr">{extra.c.phone}</dd></>)}
               </dl>
-              {!acc && !s.sample && <p className="muted" style={{ margin: 0 }}>{tr(lang, "Sign in to see the website and phone number.", "سجّل الدخول لرؤية الموقع ورقم الهاتف.")}</p>}
+              {!acc && <p className="muted" style={{ margin: 0 }}>{tr(lang, "Sign in to see the website and phone number.", "سجّل الدخول لرؤية الموقع ورقم الهاتف.")}</p>}
             </div>
           </Box>
           {cap && (
@@ -186,13 +186,9 @@ export default async function SupplierPage({ params }: { params: Promise<{ lang:
           )}
           <section className="box" id="contact">
             <div className="box-head"><h2>{tr(lang, "Contact this supplier", "تواصل مع هذا المورد")}</h2></div>
-            {s.sample ? (
-              <p className="empty">{tr(lang, "This is a sample listing. Real suppliers can be contacted from their profile.", "هذه قائمة نموذجية. يمكن التواصل مع الموردين الحقيقيين من ملفاتهم.")}</p>
-            ) : (
-              <ContactForm lang={lang} sellerId={s.id} back={back} />
-            )}
+            <ContactForm lang={lang} sellerId={s.id} back={back} />
           </section>
-          {!s.sample && <ReportButton lang={lang} targetType="company" targetId={s.id} />}
+          {<ReportButton lang={lang} targetType="company" targetId={s.id} />}
         </div>
       </div>
     </>

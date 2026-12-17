@@ -31,6 +31,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...both("/post-request", { changeFrequency: "monthly", priority: 0.6 }),
     ...both("/join", { changeFrequency: "monthly", priority: 0.5 }),
     ...both("/about", { changeFrequency: "monthly", priority: 0.4 }),
+    ...both("/terms", { changeFrequency: "yearly", priority: 0.2 }),
+    ...both("/privacy", { changeFrequency: "yearly", priority: 0.2 }),
   ];
   if (!supabaseConfigured) return out;
 

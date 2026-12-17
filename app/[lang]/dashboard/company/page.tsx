@@ -10,6 +10,7 @@ import { getCategories, t } from "@/lib/db";
 import { formMessages, getDict, href, tr, type Lang } from "@/lib/i18n";
 import { buyerTypes, businessTypes, employees, incoterms, label, moneyRanges, verification } from "@/lib/labels";
 import { db, requireCompany } from "@/lib/session";
+import { buyerScoreItems, sellerScoreItems } from "@/lib/score";
 
 export const metadata = { title: "Company profile" };
 
@@ -20,13 +21,15 @@ const Opt = ({ map, lang }: { map: Record<string, [string, string]>; lang: Lang 
   </>
 );
 
-export default async function CompanyPage({ params }: { params: Promise<{ lang: string }> }) {
+export default async function CompanyPage({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ next?: string }> }) {
   const lang = (await params).lang as Lang;
+  const { next: nextRaw = "" } = await searchParams;
+  const next = nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw : "";
   const d = getDict(lang);
   const acc = await requireCompany(lang, "/dashboard/company");
   const id = acc.company.id;
   const sb = db();
-  const [{ data: c }, { data: cap }, { data: markets }, { data: certs }, { data: bp }, { data: interests }, { data: vreq }, categories] = await Promise.all([
+  const [{ data: c }, { data: cap }, { data: markets }, { data: certs }, { data: bp }, { data: interests }, { data: vreq }, categories, { data: mainCats }, { data: prof }] = await Promise.all([
     sb.from("companies").select("*").eq("id", id).single(),
     sb.from("seller_capabilities").select("*").eq("company_id", id).maybeSingle(),
     sb.from("company_markets").select("country_code").eq("company_id", id).eq("kind", "current_export"),
@@ -35,24 +38,20 @@ export default async function CompanyPage({ params }: { params: Promise<{ lang: 
     sb.from("buyer_interests").select("category_id").eq("company_id", id),
     sb.from("verification_requests").select("status,created_at,reviewer_note").eq("company_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     getCategories(),
+    sb.from("seller_categories").select("category_id").eq("company_id", id).then((r) => r, () => ({ data: null })),
+    sb.from("profiles").select("phone").eq("id", acc.userId).maybeSingle(),
   ]);
+  const myMainCats = ((mainCats ?? []) as { category_id: string }[]).map((x) => x.category_id);
   const seller = isSellerKind(acc.company.kind);
   const buyer = isBuyerKind(acc.company.kind);
   const langs: string[] = c?.languages ?? [];
   const pay: string[] = cap?.payment_terms ?? [];
   const inco: string[] = cap?.incoterms ?? [];
   const myInterests = (interests ?? []).map((i) => i.category_id);
-  // Same fields the completeness score counts (see saveCompanyAction).
-  const need: [string, string, string][] = [
-    ["business_type", "Business type", "نوع النشاط"], ["year_founded", "Year founded", "سنة التأسيس"],
-    ["employees", "Employees", "عدد الموظفين"], ["country_code", "Country", "الدولة"], ["city", "City", "المدينة"],
-    ["website", "Website", "الموقع الإلكتروني"], ["phone", "Phone", "الهاتف"],
-    ["description_en", "Description (English)", "الوصف (بالإنجليزية)"], ["logo_url", "Logo", "الشعار"],
-  ];
+  // Same items the completeness score counts (see lib/score.ts). Buyer-only companies get the buyer score.
   const row = (c ?? {}) as Record<string, unknown>;
-  const missing = need.filter(([k]) => !row[k]).map(([, en, ar]) => tr(lang, en, ar));
-  if (!row.description_ar && !row.trade_name_ar) missing.push(tr(lang, "Arabic name or description", "الاسم أو الوصف بالعربية"));
-  if (!((row.languages as string[] | null) ?? []).length) missing.push(tr(lang, "Languages spoken", "اللغات"));
+  const items = acc.company.kind === "buyer" ? buyerScoreItems(row, bp, myInterests.length, prof?.phone) : sellerScoreItems(row);
+  const missing = items.filter((i) => !i.ok).map((i) => tr(lang, i.en, i.ar));
   const verified = ["documents", "video_call", "onsite_audit"].includes(c?.verification_level ?? "");
 
   return (
@@ -72,7 +71,11 @@ export default async function CompanyPage({ params }: { params: Promise<{ lang: 
               <strong>{tr(lang, "Still missing:", "ما زال ناقصاً:")}</strong> {missing.join(lang === "ar" ? "، " : ", ")}
             </p>
           )}
+          {next && (
+            <p className="notebox">{tr(lang, "Save your profile to go back to where you were.", "احفظ ملفك للعودة إلى حيث كنت.")}</p>
+          )}
           <ActionForm action={saveCompanyAction} messages={formMessages(d)} lang={lang}>
+            <input type="hidden" name="next" value={next} />
             <fieldset>
               <legend>{tr(lang, "Company", "الشركة")}</legend>
               <div className="cols2">
@@ -127,6 +130,12 @@ export default async function CompanyPage({ params }: { params: Promise<{ lang: 
             {seller && (
               <fieldset>
                 <legend>{tr(lang, "Factory and capabilities", "المصنع والقدرات")}</legend>
+                <div className="checks">
+                  <span className="muted">{tr(lang, "Main product categories (you get buying requests in these, even before you list products):", "فئات المنتجات الرئيسية (تصلك طلبات الشراء فيها حتى قبل إضافة منتجات):")}</span>
+                  {categories.filter((x) => x.id).map((x) => (
+                    <label key={x.id}><input type="checkbox" name="mainCategories" value={x.id!} defaultChecked={myMainCats.includes(x.id!)} /> {t(x.name, lang)}</label>
+                  ))}
+                </div>
                 <div className="cols2">
                   <label>{tr(lang, "Factory area (m²)", "مساحة المصنع (م²)")}<input type="number" min="0" name="factoryArea" defaultValue={cap?.factory_area_m2 ?? ""} /></label>
                   <label>{tr(lang, "Production lines", "خطوط الإنتاج")}<input type="number" min="0" name="lines" defaultValue={cap?.production_lines ?? ""} /></label>
@@ -161,7 +170,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ lang: 
               </fieldset>
             )}
             {buyer && (
-              <fieldset>
+              <fieldset id="buyer">
                 <legend>{tr(lang, "Buyer profile", "ملف المشتري")}</legend>
                 <p className="muted" style={{ margin: 0 }}>{tr(lang, "Suppliers see this when you contact them, so they can reply with the right offer.", "يرى الموردون هذه المعلومات عند تواصلك معهم ليقدموا العرض المناسب.")}</p>
                 <div className="cols2">

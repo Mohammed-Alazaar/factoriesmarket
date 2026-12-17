@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getAccount, isBuyerKind, isSellerKind, type Account } from "./account";
 import { href, isLang, type Lang } from "./i18n";
 import { createAdminClient } from "./supabase/server";
+import { mailFor, recipients, sendEmail } from "./email";
 
 export type WithCompany = Account & { company: NonNullable<Account["company"]> };
 
@@ -64,9 +65,17 @@ export function back(f: FormData, fallback: string): never {
   redirect(to.startsWith("/") && !to.startsWith("//") ? to : fallback);
 }
 
+/** In-app notification for each user, plus an email for the types that need one (when email is set up). */
 export async function notify(userIds: string[], type: string, payload: Record<string, unknown>) {
   if (!userIds.length) return;
   await db().from("notifications").insert(userIds.map((user_id) => ({ user_id, type, payload }))).then(() => null, () => null);
+  if (!mailFor(type, payload, "en")) return;
+  try {
+    const people = await recipients(userIds);
+    await Promise.all(people.map((r) => sendEmail(r.email, mailFor(type, payload, r.lang)!)));
+  } catch {
+    // Email is best effort: the in-app notification is already saved.
+  }
 }
 
 export async function companyUserIds(companyId: string): Promise<string[]> {

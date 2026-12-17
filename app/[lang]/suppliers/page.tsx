@@ -3,7 +3,6 @@ import { pageMeta } from "@/lib/site";
 import Box from "@/components/Box";
 import CategoryList from "@/components/CategoryList";
 import Filters from "@/components/Filters";
-import { SampleTag } from "@/components/ProductCard";
 import { listSuppliers, t } from "@/lib/db";
 import { getAccount } from "@/lib/account";
 import { track } from "@/lib/analytics/server";
@@ -66,7 +65,7 @@ export default async function SuppliersPage({ params, searchParams }: { params: 
                           {s.logo && <img src={s.logo} alt="" className="logo-sm" loading="lazy" />}
                           <div>
                             <Link href={href(lang, `/suppliers/${s.id}`)} style={{ fontWeight: "bold" }}>{t(s.name, lang)}</Link>
-                            <SampleTag show={s.sample} d={d} />{" "}
+                            
                             {s.verified && <span className="verified">✓ {tr(lang, "Verified", "موثق")}</span>}
                             <div className="muted" style={{ marginTop: 2 }}>
                               {[t(s.type, lang), s.year ? `${tr(lang, "Since", "منذ")} ${s.year}` : "", s.employees ? `${label(employees, s.employees, lang)} ${tr(lang, "staff", "موظف")}` : ""].filter(Boolean).join(" · ")}

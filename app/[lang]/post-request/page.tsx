@@ -7,6 +7,8 @@ import CountrySelect from "@/components/CountrySelect";
 import UnitSelect from "@/components/UnitSelect";
 import { getAccount } from "@/lib/account";
 import CategoryOptions from "@/components/CategoryOptions";
+import DraftKeeper from "@/components/DraftKeeper";
+import { buyerGate } from "@/lib/score";
 import { formMessages, getDict, href, tr, type Lang } from "@/lib/i18n";
 import { currencies, incoterms } from "@/lib/labels";
 
@@ -27,6 +29,7 @@ export default async function PostRequestPage({
   const d = getDict(lang);
   const acc = await getAccount();
   const next = encodeURIComponent(href(lang, "/post-request"));
+  const gate = acc?.company ? await buyerGate(acc.company.id, acc.company.kind, acc.userId) : null;
 
   return (
     <>
@@ -40,10 +43,22 @@ export default async function PostRequestPage({
             <p className="ok" style={{ background: "#FFF8E6", borderColor: "#F0DDA8", color: "#6B5310" }}>
               {d.signInToPost}{" "}
               <Link href={`${href(lang, "/sign-in")}?next=${next}`}>{d.signIn}</Link> ·{" "}
-              <Link href={href(lang, "/join")}>{d.joinFree}</Link>
+              <Link href={`${href(lang, "/join")}?next=${next}`}>{d.joinFree}</Link>
+            </p>
+          )}
+          {acc && !acc.company && (
+            <p className="notebox">{d.msg_noCompany} <Link href={href(lang, "/dashboard")}>{tr(lang, "Set up your company", "أنشئ ملف شركتك")}</Link></p>
+          )}
+          {gate && !gate.ok && (
+            <p className="notebox">
+              {tr(lang, "Before suppliers can see your request, please complete your buyer profile. Missing:", "قبل أن يرى الموردون طلبك، يرجى إكمال ملف المشتري. الناقص:")}{" "}
+              <strong>{gate.missing.map((m) => tr(lang, m.en, m.ar)).join(lang === "ar" ? "، " : ", ")}</strong>.{" "}
+              <Link href={`${href(lang, "/dashboard/company")}?next=${next}#buyer`}>{tr(lang, "Complete it now", "أكمله الآن")}</Link>.{" "}
+              {tr(lang, "What you type below is kept.", "ما تكتبه أدناه يبقى محفوظاً.")}
             </p>
           )}
           <ActionForm action={postRequestAction} messages={formMessages(d)} lang={lang}>
+            <DraftKeeper id="post-request" />
             <label>
               {d.productName}
               <input type="text" name="product" required defaultValue={product} />

@@ -44,13 +44,12 @@ export default async function SiteHeader({ lang, d }: { lang: Lang; d: Dict }) {
           )}
           <nav aria-label="Top">
             <Link href={href(lang, "/buying-requests")}>{d.buyerCenter}</Link>
-            <Link href={href(lang, acc ? "/dashboard" : "/join")}>{d.supplierCenter}</Link>
+            <Link href={acc ? href(lang, "/dashboard") : `${href(lang, "/join")}?type=supplier`}>{d.supplierCenter}</Link>
             <Link href={href(lang, "/about")}>{d.help}</Link>
             <LangSwitch lang={lang} label={d.otherLang} />
           </nav>
         </div>
       </div>
-      <div className="notice">{d.previewNotice2}</div>
       <header className="header">
         <div className="wrap">
           <Link href={href(lang, "/")} className="logo" aria-label="Tawreedy">

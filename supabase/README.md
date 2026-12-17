@@ -7,9 +7,20 @@ Run in the Supabase SQL Editor, in order:
 3. `003_grants_and_rfq_fix.sql` — table permissions for the API roles, and a fix for a policy loop between rfqs and rfq_recipients.
 4. `004_dashboards.sql` — a catch-all partition for view counters, and the line that makes your own account an admin (put your sign-in email in it first).
 5. `005_categories.sql` — the full product category list: 24 sectors with 129 sub-categories. Safe to run again.
+6. `006_seller_categories.sql` — suppliers' main categories, so buying requests reach new suppliers before they list products. Safe to run again.
 
 Storage buckets (`media` public, `private-docs` private) are created by the site the first time someone uploads a photo or document.
 
 Then in Supabase → Authentication → URL Configuration set **Site URL** to the live site and add `<site>/**` to **Redirect URLs**, so email confirmation links come back to the site.
 
 Keys live in Vercel environment variables (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`), never in the code.
+
+## Email
+
+Notification emails (new inquiry, new message, new quote, matching buying request, accepted quote, orders, verification result) and admin alerts are sent with [Resend](https://resend.com). Add in Vercel:
+
+- `RESEND_API_KEY` — from Resend, after verifying the tawreedy.com domain there (DNS records at Hostinger).
+- `EMAIL_FROM` — for example `Tawreedy <notifications@tawreedy.com>`.
+- `ADMIN_EMAILS` — optional, comma separated; otherwise every admin account gets the admin alerts.
+
+Without `RESEND_API_KEY` the site still works and only shows notifications in the dashboard. Password reset and sign-up confirmation emails are sent by Supabase Auth itself; for higher volume set Resend as custom SMTP in Supabase → Authentication → Emails.
