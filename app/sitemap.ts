@@ -28,6 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...both("/suppliers", { changeFrequency: "daily", priority: 0.9 }),
     ...both("/buying-requests", { changeFrequency: "daily", priority: 0.8 }),
     ...both("/categories", { changeFrequency: "weekly", priority: 0.8 }),
+    ...both("/articles", { changeFrequency: "daily", priority: 0.8 }),
     ...both("/post-request", { changeFrequency: "monthly", priority: 0.6 }),
     ...both("/join", { changeFrequency: "monthly", priority: 0.5 }),
     ...both("/about", { changeFrequency: "monthly", priority: 0.4 }),
@@ -59,5 +60,43 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const p of products) out.push(...both(`/products/${p.id}`, { lastModified: p.updated_at, changeFrequency: "weekly", priority: 0.7 }));
   for (const c of companies) out.push(...both(`/suppliers/${c.id}`, { lastModified: c.updated_at, changeFrequency: "weekly", priority: 0.7 }));
   for (const r of rfqs) out.push(...both(`/buying-requests/${r.id}`, { lastModified: r.updated_at, changeFrequency: "daily", priority: 0.5 }));
+
+  // Articles: each language has its own slug, so list each live, indexable translation on its own.
+  // Topic and category hub pages are listed only when they have at least one live article.
+  const now = new Date().toISOString();
+  const arts = await all<{ slug: string; language: string; updated_at: string; is_indexable: boolean; article: { updated_at: string; cluster: { slug: string; category_id: string | null; updated_at: string } } }>((a, b) =>
+    sb
+      .from("blog_article_translations")
+      .select("slug,language,updated_at,is_indexable,article:blog_articles!inner(updated_at,cluster:blog_clusters!inner(slug,category_id,updated_at,status))")
+      .or(`status.eq.published,and(status.eq.scheduled,scheduled_at.lte.${now})`, { referencedTable: "article" })
+      .eq("article.cluster.status", "active")
+      .eq("is_indexable", true)
+      .order("updated_at", { ascending: false })
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .range(a, b) as any,
+  );
+  const topics = new Map<string, string>();
+  const catIds = new Set<string>();
+  for (const t of arts) {
+    const last = [t.updated_at, t.article.updated_at].sort().pop();
+    out.push({ url: `${siteUrl}${localPath(t.language === "ar" ? "ar" : "en", `/articles/${t.slug}`)}`, lastModified: last, changeFrequency: "weekly", priority: 0.8 });
+    const c = t.article.cluster;
+    if (!topics.has(c.slug) || (last ?? "") > (topics.get(c.slug) ?? "")) topics.set(c.slug, last ?? c.updated_at);
+    if (c.category_id) catIds.add(c.category_id);
+  }
+  for (const [slug, last] of topics) out.push(...both(`/articles/topic/${slug}`, { lastModified: last, changeFrequency: "weekly", priority: 0.7 }));
+  if (catIds.size) {
+    const { data: cs } = await sb.from("categories").select("id,slug,parent_id").eq("is_active", true);
+    const byId = new Map((cs ?? []).map((c) => [c.id as string, c]));
+    const hubs = new Set<string>();
+    for (const id of catIds) {
+      const c = byId.get(id);
+      if (!c) continue;
+      hubs.add(c.slug);
+      const parent = c.parent_id ? byId.get(c.parent_id) : null;
+      if (parent) hubs.add(parent.slug);
+    }
+    for (const slug of hubs) out.push(...both(`/articles/category/${slug}`, { changeFrequency: "weekly", priority: 0.6 }));
+  }
   return out;
 }

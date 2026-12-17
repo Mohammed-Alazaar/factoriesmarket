@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { signOutAction } from "@/app/actions";
 import { getAccount } from "@/lib/account";
+import { articleRole } from "@/lib/articles/server";
 import { unreadMessages } from "@/lib/dashdata";
 import { href, tr, type Dict, type Lang } from "@/lib/i18n";
 import { CrateMark } from "./Logo";
@@ -10,6 +11,7 @@ import SearchBar from "./SearchBar";
 export default async function SiteHeader({ lang, d }: { lang: Lang; d: Dict }) {
   const base = lang === "en" ? "" : "/ar";
   const acc = await getAccount();
+  const staffRole = acc && process.env.SUPABASE_SERVICE_ROLE_KEY ? await articleRole(acc).catch(() => null) : null;
   const unread = acc?.company && process.env.SUPABASE_SERVICE_ROLE_KEY ? await unreadMessages(acc.company.id) : 0;
   return (
     <>
@@ -28,6 +30,7 @@ export default async function SiteHeader({ lang, d }: { lang: Lang; d: Dict }) {
                 </Link>
               )}
               {acc.isAdmin && <Link href={href(lang, "/admin")}>{tr(lang, "Admin", "الإدارة")}</Link>}
+              {staffRole && <Link href={href(lang, "/editorial")}>{tr(lang, "Articles desk", "إدارة المقالات")}</Link>}
               <span className="sep">|</span>
               <form action={signOutAction}>
                 <input type="hidden" name="lang" value={lang} />
@@ -82,6 +85,7 @@ export default async function SiteHeader({ lang, d }: { lang: Lang; d: Dict }) {
           <Link href={href(lang, "/suppliers")}>{d.manufacturers}</Link>
           <Link href={href(lang, "/buying-requests")}>{d.buyingRequests}</Link>
           <Link href={href(lang, "/suppliers")}>{d.verifiedSuppliers}</Link>
+          <Link href={href(lang, "/articles")}>{tr(lang, "Articles", "المقالات")}</Link>
         </div>
       </nav>
     </>

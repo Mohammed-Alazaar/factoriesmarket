@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Box from "@/components/Box";
 import ContactForm from "@/components/ContactForm";
 import ProductCard, { ProductThumb } from "@/components/ProductCard";
+import RelatedArticles from "@/components/RelatedArticles";
 import ReportButton from "@/components/ReportButton";
 import SaveButton from "@/components/SaveButton";
 import { TrackView } from "@/components/Track";
@@ -166,6 +167,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
           </div>
         </Box>
       )}
+      <RelatedArticles lang={lang} categorySlug={p.categorySlug} />
     </>
   );
 }
