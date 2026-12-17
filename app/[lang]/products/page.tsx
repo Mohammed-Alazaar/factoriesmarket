@@ -3,6 +3,7 @@ import Box from "@/components/Box";
 import CategoryList from "@/components/CategoryList";
 import Filters from "@/components/Filters";
 import ProductCard from "@/components/ProductCard";
+import RelatedArticles from "@/components/RelatedArticles";
 import { TrackView } from "@/components/Track";
 import { getAccount } from "@/lib/account";
 import { track } from "@/lib/analytics/server";
@@ -96,6 +97,7 @@ export default async function ProductsPage({ params, searchParams }: { params: P
           )}
         </Box>
       </div>
+      {cat && <RelatedArticles lang={lang} categorySlug={cat.slug} />}
     </>
   );
 }

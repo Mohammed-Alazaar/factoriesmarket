@@ -22,6 +22,7 @@ export default function SiteFooter({ lang, d }: { lang: Lang; d: Dict }) {
           <strong>{d.companyCol}</strong>
           <Link href={L("/about")}>{d.aboutUs}</Link>
           <Link href={L("/about")}>{d.contactUs}</Link>
+          <Link href={L("/articles")}>{lang === "ar" ? "المقالات" : "Articles"}</Link>
         </div>
         <div>
           <strong>{d.policies}</strong>

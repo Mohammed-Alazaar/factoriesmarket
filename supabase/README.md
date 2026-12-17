@@ -8,6 +8,7 @@ Run in the Supabase SQL Editor, in order:
 4. `004_dashboards.sql` — a catch-all partition for view counters, and the line that makes your own account an admin (put your sign-in email in it first).
 5. `005_categories.sql` — the full product category list: 24 sectors with 129 sub-categories. Safe to run again.
 6. `006_seller_categories.sql` — suppliers' main categories, so buying requests reach new suppliers before they list products. Safe to run again.
+7. `007_articles.sql` — the bilingual SEO Articles system (clusters, translations, sources, FAQs, keywords, revisions), its security rules and the `blog-media` bucket. Safe to run again. See `docs/ARTICLES.md`.
 
 Storage buckets (`media` public, `private-docs` private) are created by the site the first time someone uploads a photo or document.
 
