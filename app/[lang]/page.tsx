@@ -1,10 +1,10 @@
 import Link from "next/link";
 import Box from "@/components/Box";
 import CategoryList from "@/components/CategoryList";
-import ProductCard, { SampleTag } from "@/components/ProductCard";
+import ProductCard from "@/components/ProductCard";
 import { TrackLink } from "@/components/Track";
 import { listProducts, listRfqs, listSuppliers, t } from "@/lib/db";
-import { getDict, href, type Lang } from "@/lib/i18n";
+import { getDict, href, tr, type Lang } from "@/lib/i18n";
 import { alternates, jsonLd, siteUrl } from "@/lib/site";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
@@ -39,7 +39,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           <p>{d.bannerText}</p>
           <div className="actions">
             <Link className="a1" href={L("/products")}>{d.bannerBuyers}</Link>
-            <Link className="a2" href={L("/join")}>{d.bannerSuppliers}</Link>
+            <Link className="a2" href={`${L("/join")}?type=supplier`}>{d.bannerSuppliers}</Link>
           </div>
           <span className="crates" aria-hidden="true">
             <svg width="180" height="180" viewBox="0 0 64 64">
@@ -83,21 +83,28 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
                 : "Whether your factory is in China, Turkey, India, Europe or anywhere else, list your company and products free and receive buying requests from businesses in Saudi Arabia, the UAE, the Gulf, Jordan, Iraq and Egypt."}
             </p>
           </div>
-          <Link className="btn btn-navy" href={L("/join")}>{d.bannerSuppliers}</Link>
+          <Link className="btn btn-navy" href={`${L("/join")}?type=supplier`}>{d.bannerSuppliers}</Link>
         </div>
       </section>
 
       <Box title={d.newProducts} more={<Link href={L("/products")}>{d.more}</Link>}>
-        <div className="grid">
-          {products.map((p) => (
-            <ProductCard key={p.id} p={p} lang={lang} d={d} />
-          ))}
-        </div>
+        {products.length ? (
+          <div className="grid">
+            {products.map((p) => (
+              <ProductCard key={p.id} p={p} lang={lang} d={d} />
+            ))}
+          </div>
+        ) : (
+          <p className="empty">
+            {tr(lang, "New products appear here as suppliers list them.", "تظهر المنتجات الجديدة هنا عندما يضيفها الموردون.")} <Link href={`${L("/join")}?type=supplier`}>{d.bannerSuppliers}</Link>
+          </p>
+        )}
       </Box>
 
       <div className="row">
         <Box title={d.featuredManufacturers} more={<Link href={L("/suppliers")}>{d.more}</Link>} style={{ flex: "999 1 600px", minWidth: 0 }}>
-          <div className="tablewrap">
+          {!suppliers.length && <p className="empty">{tr(lang, "Suppliers appear here as they join.", "يظهر الموردون هنا عند انضمامهم.")} <Link href={L("/join")}>{d.joinFree}</Link></p>}
+          <div className="tablewrap" hidden={!suppliers.length}>
             <table className="stack">
               <thead>
                 <tr>
@@ -112,7 +119,6 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
                   <tr key={s.id}>
                     <td>
                       <Link href={L(`/suppliers/${s.id}`)} style={{ fontWeight: "bold" }}>{t(s.name, lang)}</Link>
-                      <SampleTag show={s.sample} d={d} />
                       <div className="muted" style={{ marginTop: 2 }}>{t(s.type, lang)}</div>
                     </td>
                     <td>{t(s.products, lang)}</td>
@@ -125,10 +131,11 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </div>
         </Box>
         <Box title={d.latestRequests} more={<Link href={L("/buying-requests")}>{d.more}</Link>} style={{ flex: "1 1 320px" }}>
+          {!buyingRequests.length && <p className="empty">{tr(lang, "No open buying requests yet.", "لا توجد طلبات شراء مفتوحة بعد.")} <Link href={L("/post-request")}>{d.postBuyingRequest}</Link></p>}
           <ul className="rfq">
             {buyingRequests.map((r) => (
               <li key={r.id}>
-                <Link href={L("/buying-requests")}>{t(r.what, lang)}</Link>
+                <Link href={L(`/buying-requests/${r.id}`)}>{t(r.what, lang)}</Link>
                 <div className="muted" style={{ marginTop: 3 }}>
                   {t(r.qty, lang)} · {t(r.country, lang)} · {t(r.date, lang)}
                 </div>

@@ -86,7 +86,7 @@ export default async function RfqPage({ params }: { params: Promise<{ lang: stri
               <p style={{ marginTop: 0 }}>{tr(lang, "Suppliers: sign in or join free to quote on this request.", "للموردين: سجّل الدخول أو انضم مجاناً لإرسال عرض على هذا الطلب.")}</p>
               <div style={{ display: "flex", gap: 10 }}>
                 <Link className="btn btn-navy" href={`${href(lang, "/sign-in")}?next=${encodeURIComponent(back)}`}>{d.signIn}</Link>
-                <Link className="btn btn-outline" href={href(lang, "/join")}>{d.joinFree}</Link>
+                <Link className="btn btn-outline" href={`${href(lang, "/join")}?type=supplier&next=${encodeURIComponent(back)}`}>{d.joinFree}</Link>
               </div>
             </div>
           ) : mine ? (

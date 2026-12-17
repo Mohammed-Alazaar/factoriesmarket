@@ -6,6 +6,11 @@ import { getAccount } from "@/lib/account";
 import { track } from "@/lib/analytics/server";
 import { href, isLang, type Lang } from "@/lib/i18n";
 import { createAdminClient, createClient, supabaseConfigured } from "@/lib/supabase/server";
+import { buyerGate } from "@/lib/score";
+import { notify } from "@/lib/session";
+
+/** Only same-site paths are accepted as a place to return to. */
+const safeNext = (v: string, fallback: string) => (v.startsWith("/") && !v.startsWith("//") ? v : fallback);
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -40,6 +45,9 @@ export async function signUpAction(_: FormState, f: FormData): Promise<FormState
   const email = str(f, "email").toLowerCase();
   const password = str(f, "password");
   if (!fullName || !companyName || !email || password.length < 8) return { error: "missingFields" };
+  const next = safeNext(str(f, "next"), href(lang, "/dashboard"));
+  const businessTypes = ["manufacturer", "trading_company", "manufacturer_and_trader", "agent", "service_provider"];
+  const businessType = businessTypes.includes(str(f, "businessType")) ? str(f, "businessType") : "manufacturer";
 
   const sb = await createClient();
   const { data, error } = await sb.auth.signUp({
@@ -47,7 +55,7 @@ export async function signUpAction(_: FormState, f: FormData): Promise<FormState
     password,
     options: {
       data: { full_name: fullName, role: type, locale: lang },
-      emailRedirectTo: `${await siteOrigin()}/auth/callback?next=${encodeURIComponent(href(lang, "/dashboard"))}`,
+      emailRedirectTo: `${await siteOrigin()}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });
   if (error) return { error: error.message };
@@ -64,7 +72,7 @@ export async function signUpAction(_: FormState, f: FormData): Promise<FormState
       legal_name: companyName,
       trade_name_en: companyName,
       slug: `${slugify(companyName) || "company"}-${suffix()}`,
-      business_type: type === "seller" ? "manufacturer" : null,
+      business_type: type === "seller" ? businessType : null,
       country_code: country,
       created_by: user.id,
     })
@@ -78,7 +86,7 @@ export async function signUpAction(_: FormState, f: FormData): Promise<FormState
   const freeMail = /@(gmail|yahoo|hotmail|outlook|live|icloud|aol|proton(mail)?|yandex|mail)\./i.test(email);
   await track("signup_completed", { role: type, country, email_domain_type: freeMail ? "free" : "company", locale: lang, company_id: company.id }, user.id);
 
-  if (data.session) redirect(href(lang, "/dashboard"));
+  if (data.session) redirect(next);
   return { ok: "checkEmail" };
 }
 
@@ -94,8 +102,33 @@ export async function signInAction(_: FormState, f: FormData): Promise<FormState
     return { error: reason };
   }
   await track("login_succeeded", { method: "email", locale: lang }, data.user?.id);
-  const next = str(f, "next");
-  redirect(next.startsWith("/") && !next.startsWith("//") ? next : href(lang, "/dashboard"));
+  redirect(safeNext(str(f, "next"), href(lang, "/dashboard")));
+}
+
+// ---------------- Forgot / reset password ----------------
+export async function forgotPasswordAction(_: FormState, f: FormData): Promise<FormState> {
+  if (!supabaseConfigured) return { error: "notConfigured" };
+  const lang = langOf(f);
+  const email = str(f, "email").toLowerCase();
+  if (!email) return { error: "missingFields" };
+  const sb = await createClient();
+  // The reply is the same whether or not the address has an account, so nobody can probe for members.
+  await sb.auth.resetPasswordForEmail(email, { redirectTo: `${await siteOrigin()}/auth/callback?next=${encodeURIComponent(href(lang, "/reset-password"))}` });
+  return { ok: "resetSent" };
+}
+
+export async function resetPasswordAction(_: FormState, f: FormData): Promise<FormState> {
+  if (!supabaseConfigured) return { error: "notConfigured" };
+  const lang = langOf(f);
+  const password = str(f, "password");
+  if (password.length < 8) return { error: "missingFields" };
+  if (password !== str(f, "confirm")) return { error: "passwordsDiffer" };
+  const sb = await createClient();
+  const { data } = await sb.auth.getUser();
+  if (!data.user) return { error: "resetExpired" };
+  const { error } = await sb.auth.updateUser({ password });
+  if (error) return { error: error.message };
+  redirect(`${href(lang, "/dashboard")}`);
 }
 
 export async function signOutAction(f: FormData) {
@@ -147,8 +180,11 @@ export async function addProductAction(_: FormState, f: FormData): Promise<FormS
 export async function postRequestAction(_: FormState, f: FormData): Promise<FormState> {
   const lang = langOf(f);
   const acc = await getAccount();
+  // The form keeps a draft in the browser, so nothing typed is lost on the way through sign-in.
   if (!acc) redirect(`${href(lang, "/sign-in")}?next=${encodeURIComponent(href(lang, "/post-request"))}`);
   if (!acc.company) return { error: "noCompany" };
+  const gate = await buyerGate(acc.company.id, acc.company.kind, acc.userId);
+  if (!gate.ok) return { error: "profileGate" };
 
   const title = str(f, "product");
   const quantity = Number(str(f, "quantity"));
@@ -181,26 +217,35 @@ export async function postRequestAction(_: FormState, f: FormData): Promise<Form
   }).select("id").single();
   if (error) return { error: error.message };
 
-  // Match suppliers that sell in this category and tell them about the request.
+  // Match suppliers that sell in this category, or chose it as a main category on their profile.
   if (cat?.id) {
     // Match the chosen category, its sub-categories, and its parent sector.
     const { data: rel } = await admin.from("categories").select("id,parent_id").or(`id.eq.${cat.id},parent_id.eq.${cat.id}`);
     const matchIds = new Set<string>([cat.id]);
     for (const r of rel ?? []) { matchIds.add(r.id); if (r.parent_id) matchIds.add(r.parent_id); }
-    const { data: sellers } = await admin
-      .from("products")
-      .select("company_id,companies!inner(status)")
-      .in("category_id", [...matchIds])
-      .eq("status", "published")
-      .eq("companies.status", "active")
-      .neq("company_id", acc.company.id)
-      .limit(500);
-    const ids = [...new Set((sellers ?? []).map((x) => x.company_id as string))].slice(0, 100);
+    const [{ data: sellers }, { data: declared }] = await Promise.all([
+      admin
+        .from("products")
+        .select("company_id,companies!inner(status)")
+        .in("category_id", [...matchIds])
+        .eq("status", "published")
+        .eq("companies.status", "active")
+        .neq("company_id", acc.company.id)
+        .limit(500),
+      admin
+        .from("seller_categories")
+        .select("company_id,companies!inner(status)")
+        .in("category_id", [...matchIds])
+        .eq("companies.status", "active")
+        .neq("company_id", acc.company.id)
+        .limit(500),
+    ]);
+    const ids = [...new Set([...(sellers ?? []), ...(declared ?? [])].map((x) => x.company_id as string))].slice(0, 100);
     if (ids.length) {
       await admin.from("rfq_recipients").insert(ids.map((seller_company_id) => ({ rfq_id: rfq.id, seller_company_id, notified_at: new Date().toISOString() }))).then(() => null, () => null);
       const { data: members } = await admin.from("company_members").select("user_id").in("company_id", ids);
       const users = [...new Set((members ?? []).map((m) => m.user_id as string))];
-      if (users.length) await admin.from("notifications").insert(users.map((user_id) => ({ user_id, type: "new_rfq", payload: { rfq_id: rfq.id, title } }))).then(() => null, () => null);
+      await notify(users, "new_rfq", { rfq_id: rfq.id, title, quantity: `${quantity} ${unit}` });
     }
   }
   await track(

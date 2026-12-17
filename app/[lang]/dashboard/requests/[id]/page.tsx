@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { quoteDecisionAction, setRfqStatusAction } from "@/app/dash-actions";
+import { markOrderedAction, quoteDecisionAction, setRfqStatusAction } from "@/app/dash-actions";
+import { ClearDraft } from "@/components/DraftKeeper";
 import Box from "@/components/Box";
 import Status, { Verified } from "@/components/Status";
 import { companyName, fmtDate, money } from "@/lib/dashdata";
@@ -27,6 +28,8 @@ export default async function RequestDetail({ params }: { params: Promise<{ lang
       .order("unit_price"),
     sb.from("conversations").select("id,seller_company_id").eq("rfq_id", id),
   ]);
+  const { data: deals } = await sb.from("deals").select("seller_company_id,leads!inner(rfq_id)").eq("buyer_company_id", acc.company.id).eq("leads.rfq_id", id);
+  const ordered = new Set((deals ?? []).map((x) => x.seller_company_id as string));
   const convBySeller = new Map((convs ?? []).map((c) => [c.seller_company_id, c.id]));
   const h = (p: string) => href(lang, p);
   const hidden = (
@@ -37,6 +40,7 @@ export default async function RequestDetail({ params }: { params: Promise<{ lang
   );
   return (
     <>
+      <ClearDraft id="post-request" />
       <div className="crumbs">
         <Link href={h("/dashboard")}>{tr(lang, "Dashboard", "لوحة التحكم")}</Link> › <Link href={h("/dashboard/requests")}>{tr(lang, "My buying requests", "طلبات الشراء الخاصة بي")}</Link>
       </div>
@@ -100,6 +104,8 @@ export default async function RequestDetail({ params }: { params: Promise<{ lang
                         <input type="hidden" name="lang" value={lang} />
                         <input type="hidden" name="quoteId" value={q.id} />
                         {q.status !== "accepted" && <button className="btn-sm" name="decision" value="accept">{tr(lang, "Accept", "قبول")}</button>}
+                        {q.status === "accepted" && !ordered.has(q.seller_company_id) && <button className="btn-sm" formAction={markOrderedAction}>{tr(lang, "Mark as ordered", "تسجيل كطلب مؤكد")}</button>}
+                        {q.status === "accepted" && ordered.has(q.seller_company_id) && <Link className="btn-sm" href={h("/dashboard/deals")}>{tr(lang, "Ordered", "تم الطلب")}</Link>}
                         {q.status !== "rejected" && <button className="btn-sm" name="decision" value="reject">{tr(lang, "Decline", "رفض")}</button>}
                         {convBySeller.get(q.seller_company_id) && <Link className="btn-sm" href={h(`/dashboard/messages/${convBySeller.get(q.seller_company_id)}`)}>{tr(lang, "Message", "مراسلة")}</Link>}
                       </form>

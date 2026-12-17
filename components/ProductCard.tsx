@@ -14,10 +14,6 @@ export function ProductThumb({ src, alt = "" }: { src?: string | null; alt?: str
   );
 }
 
-export function SampleTag({ show, d }: { show: boolean; d: Dict }) {
-  return show ? <span className="tag">{d.sampleTag}</span> : null;
-}
-
 export default function ProductCard({ p, lang, d }: { p: ProductVM; lang: Lang; d: Dict }) {
   return (
     <Link href={href(lang, `/products/${p.id}`)} className="card">

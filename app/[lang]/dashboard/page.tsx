@@ -22,6 +22,7 @@ const notifText = (type: string, p: Record<string, string>, lang: Lang): [string
     case "quote_declined": return [tr(lang, `${from} declined your quote for "${p.title}"`, `رفض ${from} عرضك لـ "${p.title}"`), "/dashboard/leads"];
     case "new_rfq": return [tr(lang, `New buying request in your category: "${p.title}"`, `طلب شراء جديد في فئتك: "${p.title}"`), p.rfq_id ? `/buying-requests/${p.rfq_id}` : "/dashboard/rfqs"];
     case "deal_won": return [tr(lang, `${p.seller} marked a deal with you as won. You can leave a review.`, `سجّل ${p.seller} صفقة معك. يمكنك إضافة تقييم.`), "/dashboard/deals"];
+    case "deal_ordered": return [tr(lang, `${from} marked your quote for "${p.title}" as ordered. Please confirm.`, `سجّل ${from} عرضك لـ "${p.title}" كطلب مؤكد. يرجى التأكيد.`), "/dashboard/deals"];
     case "verification_approved": return [tr(lang, "Your company is now verified.", "تم توثيق شركتك."), "/dashboard/company"];
     case "verification_rejected": return [tr(lang, "Your verification request was not approved.", "لم تتم الموافقة على طلب التوثيق."), "/dashboard/company"];
     case "company_updated": return [tr(lang, "Our team updated your company status.", "قام فريقنا بتحديث حالة شركتك."), "/dashboard/company"];
@@ -65,7 +66,7 @@ export default async function Overview({ params }: { params: Promise<{ lang: str
 
   const [unread, companyRow, notifs, leads, followUps, products, views, myRfqs, quotesIn, saved] = await Promise.all([
     unreadMessages(c.id),
-    sb.from("companies").select("completeness_score,status,verification_level").eq("id", c.id).single(),
+    sb.from("companies").select("completeness_score,status,verification_level,logo_url,description_en,description_ar").eq("id", c.id).single(),
     sb.from("notifications").select("id,type,payload,read_at,created_at").eq("user_id", acc.userId).order("created_at", { ascending: false }).limit(12),
     seller ? sb.from("leads").select("stage").eq("seller_company_id", c.id) : Promise.resolve({ data: [] }),
     seller
@@ -87,6 +88,22 @@ export default async function Overview({ params }: { params: Promise<{ lang: str
   const co = companyRow.data;
   const h = (p: string) => href(lang, p);
   const unreadNotifs = (notifs.data ?? []).filter((n) => !n.read_at).length;
+
+  // Getting started for suppliers: shown until every step is done.
+  let steps: { done: boolean; text: string; link: string }[] = [];
+  if (seller) {
+    const [{ data: cap }, { data: vreq }] = await Promise.all([
+      sb.from("seller_capabilities").select("company_id").eq("company_id", c.id).maybeSingle(),
+      sb.from("verification_requests").select("id").eq("company_id", c.id).limit(1).maybeSingle(),
+    ]);
+    steps = [
+      { done: prodRows.length > 0, text: tr(lang, "Add your first product", "أضف منتجك الأول"), link: "/dashboard/products/new" },
+      { done: Boolean(co?.logo_url && (co?.description_en || co?.description_ar)), text: tr(lang, "Add your logo and a short company description", "أضف شعارك ووصفاً قصيراً لشركتك"), link: "/dashboard/company" },
+      { done: Boolean(cap), text: tr(lang, "Add factory details and your main product categories", "أضف تفاصيل المصنع وفئات منتجاتك الرئيسية"), link: "/dashboard/company" },
+      { done: Boolean(vreq) || ["documents", "video_call", "onsite_audit"].includes(co?.verification_level ?? ""), text: tr(lang, "Request verification to get the verified badge", "اطلب التوثيق لتحصل على شارة التوثيق"), link: "/dashboard/company#verify" },
+    ];
+  }
+  const stepsLeft = steps.filter((s) => !s.done).length;
 
   return (
     <>
@@ -126,6 +143,17 @@ export default async function Overview({ params }: { params: Promise<{ lang: str
         </div>
       </Box>
 
+      {seller && stepsLeft > 0 && (
+        <Box title={`${tr(lang, "Get started", "ابدأ من هنا")} (${steps.length - stepsLeft}/${steps.length})`}>
+          <ul className="rfq">
+            {steps.map((s) => (
+              <li key={s.text}>
+                {s.done ? <span style={{ color: "#2E7D32" }}>✓ {s.text}</span> : <Link href={h(s.link)} style={{ fontWeight: "bold" }}>○ {s.text}</Link>}
+              </li>
+            ))}
+          </ul>
+        </Box>
+      )}
       <div className="row">
         <Box
           title={tr(lang, "Notifications", "الإشعارات")}

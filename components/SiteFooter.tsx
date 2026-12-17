@@ -14,9 +14,9 @@ export default function SiteFooter({ lang, d }: { lang: Lang; d: Dict }) {
         </div>
         <div>
           <strong>{d.forSuppliers}</strong>
-          <Link href={L("/join")}>{d.joinFree}</Link>
+          <Link href={`${L("/join")}?type=supplier`}>{d.joinFree}</Link>
           <Link href={L("/buying-requests")}>{d.buyingRequests}</Link>
-          <Link href={L("/sign-in")}>{d.sellerDashboard}</Link>
+          <Link href={L("/dashboard")}>{d.sellerDashboard}</Link>
         </div>
         <div>
           <strong>{d.companyCol}</strong>
@@ -25,8 +25,8 @@ export default function SiteFooter({ lang, d }: { lang: Lang; d: Dict }) {
         </div>
         <div>
           <strong>{d.policies}</strong>
-          <span>{d.terms}</span>
-          <span>{d.privacy}</span>
+          <Link href={L("/terms")}>{d.terms}</Link>
+          <Link href={L("/privacy")}>{d.privacy}</Link>
         </div>
       </div>
       <div className="copy">{d.copyright}</div>

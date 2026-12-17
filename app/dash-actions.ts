@@ -25,6 +25,8 @@ import {
   str,
 } from "@/lib/session";
 import { uploadImage, uploadPrivate } from "@/lib/storage";
+import { buyerGate, buyerScoreItems, sellerScoreItems, total } from "@/lib/score";
+import { emailAdmins } from "@/lib/email";
 
 const slugify = (s: string) =>
   s
@@ -47,6 +49,13 @@ const imageError = (e: unknown, lang: "en" | "ar") => {
   if (m === "imageTooBig") return tr(lang, "Each image must be under 3 MB.", "يجب أن يكون حجم كل صورة أقل من 3 ميغابايت.");
   return m;
 };
+
+const gateMessage = (lang: "en" | "ar", missing: { en: string; ar: string }[]) =>
+  tr(
+    lang,
+    `Please complete your buyer profile first (missing: ${missing.map((m) => m.en).join(", ")}). Suppliers reply faster when they know who is asking.`,
+    `يرجى إكمال ملف المشتري أولاً (الناقص: ${missing.map((m) => m.ar).join("، ")}). يرد الموردون أسرع عندما يعرفون من يسأل.`,
+  );
 
 async function ownsProduct(companyId: string, productId: string) {
   if (!isUuid(productId)) return false;
@@ -203,7 +212,7 @@ export async function updateLeadAction(f: FormData) {
   if (stage === "won" && lead.stage !== "won") {
     const value = (patch.value as number | null | undefined) ?? lead.value;
     await sb.from("deals").upsert(
-      { lead_id: lead.id, seller_company_id: acc.company.id, buyer_company_id: lead.buyer_company_id, product_id: lead.product_id, value, currency: (patch.currency as string) ?? lead.currency },
+      { lead_id: lead.id, seller_company_id: acc.company.id, buyer_company_id: lead.buyer_company_id, product_id: lead.product_id, value, currency: (patch.currency as string) ?? lead.currency, seller_confirmed: true },
       { onConflict: "lead_id" },
     );
     if (lead.buyer_company_id) {
@@ -293,6 +302,8 @@ export async function startConversationAction(_: FormState, f: FormData): Promis
   const body = str(f, "body");
   if (!isUuid(sellerId) || !body) return { error: "missingFields" };
   if (sellerId === acc.company.id) return { error: tr(lang, "You can't send an inquiry to your own company.", "لا يمكنك إرسال استفسار لشركتك.") };
+  const gate = await buyerGate(acc.company.id, acc.company.kind, acc.userId);
+  if (!gate.ok) return { error: gateMessage(lang, gate.missing) };
 
   const sb = db();
   const { data: seller } = await sb.from("companies").select("id,status,kind,trade_name_en,legal_name").eq("id", sellerId).maybeSingle();
@@ -447,7 +458,48 @@ export async function confirmDealAction(f: FormData) {
   const acc = await requireCompany(lang, "/dashboard/deals");
   const id = str(f, "id");
   if (!isUuid(id)) return;
-  await db().from("deals").update({ buyer_confirmed: true }).eq("id", id).eq("buyer_company_id", acc.company.id);
+  const sb = db();
+  const { data: deal } = await sb.from("deals").select("id,lead_id,seller_company_id,buyer_company_id").eq("id", id).maybeSingle();
+  if (!deal) return;
+  if (deal.buyer_company_id === acc.company.id) await sb.from("deals").update({ buyer_confirmed: true }).eq("id", id);
+  if (deal.seller_company_id === acc.company.id) {
+    await sb.from("deals").update({ seller_confirmed: true }).eq("id", id);
+    if (deal.lead_id) await sb.from("leads").update({ stage: "won" }).eq("id", deal.lead_id).neq("stage", "won");
+  }
+  refresh();
+}
+
+/** Buyer records that an accepted quote became an order. The supplier confirms it from Deals. */
+export async function markOrderedAction(f: FormData) {
+  const lang = langOf(f);
+  const acc = await requireCompany(lang, "/dashboard/requests");
+  const quoteId = str(f, "quoteId");
+  if (!isUuid(quoteId)) return;
+  const sb = db();
+  const { data: q } = await sb.from("quotes").select("id,rfq_id,seller_company_id,unit_price,currency,status,rfqs(buyer_company_id,title,quantity,unit)").eq("id", quoteId).maybeSingle();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const rfq = (q as any)?.rfqs;
+  if (!q || q.status !== "accepted" || rfq?.buyer_company_id !== acc.company.id) return;
+  const { data: lead } = await sb.from("leads").select("id").eq("rfq_id", q.rfq_id).eq("seller_company_id", q.seller_company_id).limit(1).maybeSingle();
+  if (lead) {
+    const { data: existing } = await sb.from("deals").select("id").eq("lead_id", lead.id).maybeSingle();
+    if (existing) return;
+  }
+  const qty = Number(rfq.quantity) || null;
+  await sb.from("deals").insert({
+    lead_id: lead?.id ?? null,
+    seller_company_id: q.seller_company_id,
+    buyer_company_id: acc.company.id,
+    value: qty ? Number(q.unit_price) * qty : null,
+    currency: q.currency,
+    quantity: qty,
+    unit: rfq.unit,
+    seller_confirmed: false,
+    buyer_confirmed: true,
+  });
+  await sb.from("rfqs").update({ status: "awarded", closed_at: new Date().toISOString() }).eq("id", q.rfq_id).eq("status", "open");
+  await notify(await companyUserIds(q.seller_company_id), "deal_ordered", { rfq_id: q.rfq_id, title: rfq.title, from: acc.company.name });
+  await track("deal_ordered_by_buyer", { quote_id: q.id, company_id: acc.company.id }, acc.userId);
   refresh();
 }
 
@@ -523,6 +575,7 @@ export async function reportAction(_: FormState, f: FormData): Promise<FormState
   if (!targetType || !isUuid(targetId) || !reason) return { error: "missingFields" };
   const { error } = await db().from("reports").insert({ reporter_id: acc.userId, target_type: targetType, target_id: targetId, reason, details: str(f, "details") || null });
   if (error) return { error: error.message };
+  await emailAdmins(`New report: ${targetType}`, `Reason: ${reason}\n${str(f, "details")}`.trim(), "/admin/moderation");
   return { ok: tr(lang, "Thank you. Our team will review this report.", "شكراً لك. سيراجع فريقنا هذا البلاغ.") };
 }
 
@@ -592,6 +645,10 @@ export async function saveCompanyAction(_: FormState, f: FormData): Promise<Form
       },
       { onConflict: "company_id" },
     );
+    // Main categories: buying requests in these categories reach the supplier even before it lists products.
+    const mainCats = list(f, "mainCategories").filter(isUuid).slice(0, 10);
+    await sb.from("seller_categories").delete().eq("company_id", acc.company.id).then(() => null, () => null);
+    if (mainCats.length) await sb.from("seller_categories").insert(mainCats.map((category_id) => ({ company_id: acc.company.id, category_id }))).then(() => null, () => null);
     const markets = list(f, "markets").filter((c) => /^[A-Z]{2}$/.test(c));
     await sb.from("company_markets").delete().eq("company_id", acc.company.id).eq("kind", "current_export");
     if (markets.length) await sb.from("company_markets").insert(markets.map((country_code) => ({ company_id: acc.company.id, country_code, kind: "current_export" })));
@@ -619,15 +676,24 @@ export async function saveCompanyAction(_: FormState, f: FormData): Promise<Form
     if (interests.length) await sb.from("buyer_interests").insert(interests.map((category_id) => ({ company_id: acc.company.id, category_id })));
   }
 
-  // Profile completeness, shown to the company and used for ranking later.
+  // Profile completeness, shown to the company and used for ranking. Buyers get a buyer score.
   const { data: c } = await sb.from("companies").select("*").eq("id", acc.company.id).single();
-  const fields = ["trade_name_en", "business_type", "year_founded", "employees", "country_code", "city", "website", "phone", "description_en", "logo_url"];
-  let score = Math.round((fields.filter((k) => c && c[k]).length / fields.length) * 80);
-  if (c?.description_ar || c?.trade_name_ar) score += 10;
-  if ((c?.languages ?? []).length) score += 10;
-  await sb.from("companies").update({ completeness_score: Math.min(100, score) }).eq("id", acc.company.id);
+  let score: number;
+  if (acc.company.kind === "buyer") {
+    const [{ data: bp }, { count }, { data: prof }] = await Promise.all([
+      sb.from("buyer_profiles").select("*").eq("company_id", acc.company.id).maybeSingle(),
+      sb.from("buyer_interests").select("category_id", { count: "exact", head: true }).eq("company_id", acc.company.id),
+      sb.from("profiles").select("phone").eq("id", acc.userId).maybeSingle(),
+    ]);
+    score = total(buyerScoreItems(c ?? {}, bp, count ?? 0, prof?.phone));
+  } else {
+    score = total(sellerScoreItems(c ?? {}));
+  }
+  await sb.from("companies").update({ completeness_score: score }).eq("id", acc.company.id);
   await track("company_profile_updated", { company_id: acc.company.id, completeness: score }, acc.userId);
   refresh();
+  const next = str(f, "next");
+  if (next.startsWith("/") && !next.startsWith("//") && (await buyerGate(acc.company.id, acc.company.kind, acc.userId)).ok) redirect(next);
   return { ok: tr(lang, "Company profile saved.", "تم حفظ ملف الشركة.") };
 }
 
@@ -680,6 +746,7 @@ export async function requestVerificationAction(_: FormState, f: FormData): Prom
   if (error) return { error: error.message };
   if (str(f, "registrationNo")) await sb.from("companies").update({ registration_no: str(f, "registrationNo") }).eq("id", acc.company.id);
   await track("verification_requested", { company_id: acc.company.id }, acc.userId);
+  await emailAdmins(`Verification request: ${acc.company.name}`, `${acc.company.name} asked to be verified. Registration no.: ${str(f, "registrationNo") || "—"}`, "/admin/companies");
   refresh();
   return { ok: tr(lang, "Request sent. We will review it and update your badge.", "تم إرسال الطلب. سنراجعه ونحدّث شارة التوثيق.") };
 }

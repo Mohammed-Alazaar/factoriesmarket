@@ -2,13 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Box from "@/components/Box";
 import ContactForm from "@/components/ContactForm";
-import ProductCard, { ProductThumb, SampleTag } from "@/components/ProductCard";
+import ProductCard, { ProductThumb } from "@/components/ProductCard";
 import ReportButton from "@/components/ReportButton";
 import SaveButton from "@/components/SaveButton";
 import { TrackView } from "@/components/Track";
 import { getAccount } from "@/lib/account";
 import { findCategory, getProduct, listProducts, t, units } from "@/lib/db";
-import { jsonLd, localPath, noIndex, pageMeta, siteUrl } from "@/lib/site";
+import { jsonLd, localPath, pageMeta, siteUrl } from "@/lib/site";
 import { logEvent } from "@/lib/events";
 import { getDict, href, tr, type Lang } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const L = lang as Lang;
   const where = p.supplier ? ` - ${t(p.supplier.name, L)}, ${t(p.supplier.country, L)}` : "";
   const desc = (t(p.description, L) || `${t(p.name, L)}${where}. MOQ: ${t(p.moq, L)}. ${t(p.price, L)}`).replace(/\s+/g, " ").slice(0, 160);
-  return { ...pageMeta(L, `/products/${id}`, `${t(p.name, L)}${where}`, desc, p.image), ...(p.sample ? noIndex : {}) };
+  return { ...pageMeta(L, `/products/${id}`, `${t(p.name, L)}${where}`, desc, p.image) };
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ lang: string; id: string }> }) {
@@ -38,14 +38,14 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let row: any = null;
   let media: { url: string }[] = [];
-  if (!p.sample) {
+  {
     const sb = await createClient();
     const { data } = await sb.from("products").select("price_min,price_max,currency,price_basis,lead_time_days,monthly_capacity,capacity_unit,sample_available,certifications,customization,product_media(url,position)").eq("id", id).maybeSingle();
     row = data;
     media = [...(data?.product_media ?? [])].sort((a, b) => a.position - b.position);
     logEvent("product_viewed", { companyId: s?.id, userId: acc?.userId, properties: { product_id: id, locale: lang } });
   }
-  const more = s && !p.sample ? (await listProducts({ limit: 60 })).filter((x) => x.supplier?.id === s.id && x.id !== p.id).slice(0, 6) : [];
+  const more = s ? (await listProducts({ limit: 60 })).filter((x) => x.supplier?.id === s.id && x.id !== p.id).slice(0, 6) : [];
   const unitName = (u: string | null) => (u && units[u] ? units[u][lang] : u ?? "");
   const customLabels: Record<string, [string, string]> = {
     logo: ["Custom logo", "شعار مخصص"],
@@ -55,7 +55,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
     formula: ["Custom formula", "تركيبة مخصصة"],
   };
 
-  const ld = p.sample ? null : {
+  const ld = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: t(p.name, lang),
@@ -70,7 +70,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
   return (
     <>
       {ld && <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ld)} />}
-      <TrackView event="product_viewed" props={{ product_id: p.id, seller_id: s?.id ?? null, category_slug: p.categorySlug, is_sample: p.sample }} />
+      <TrackView event="product_viewed" props={{ product_id: p.id, seller_id: s?.id ?? null, category_slug: p.categorySlug }} />
       <div className="crumbs">
         <Link href={href(lang, "/")}>{d.home}</Link> › <Link href={href(lang, "/products")}>{d.products}</Link>
         {found?.parent && <> › <Link href={href(lang, `/products?category=${found.parent.slug}`)}>{t(found.parent.name, lang)}</Link></>}
@@ -103,7 +103,6 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
             <div className="info">
               <h1>
                 {t(p.name, lang)}
-                <SampleTag show={p.sample} d={d} />
               </h1>
               {t(p.price, lang) && (
                 <div style={{ fontSize: 18, fontWeight: "bold", color: "#222" }}>
@@ -123,7 +122,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
               </dl>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                 <a href="#contact" className="btn btn-orange">{d.sendInquiry}</a>
-                {!p.sample && <SaveButton lang={lang} type="product" id={p.id} back={back} />}
+                {<SaveButton lang={lang} type="product" id={p.id} back={back} />}
                 {s && <Link href={href(lang, `/suppliers/${s.id}`)} className="btn btn-outline">{d.viewSupplier}</Link>}
               </div>
             </div>
@@ -153,13 +152,11 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
           )}
           <section className="box" id="contact">
             <div className="box-head"><h2>{tr(lang, "Send an inquiry", "أرسل استفساراً")}</h2></div>
-            {p.sample || !s ? (
-              <p className="empty">{tr(lang, "This is a sample listing.", "هذه قائمة نموذجية.")}</p>
-            ) : (
+            {!s ? null : (
               <ContactForm lang={lang} sellerId={s.id} productId={p.id} back={back} productName={t(p.name, lang)} />
             )}
           </section>
-          {!p.sample && <ReportButton lang={lang} targetType="product" targetId={p.id} />}
+          {<ReportButton lang={lang} targetType="product" targetId={p.id} />}
         </div>
       </div>
       {more.length > 0 && (

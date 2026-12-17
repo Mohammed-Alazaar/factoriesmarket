@@ -40,8 +40,15 @@ export default async function Deals({ params }: { params: Promise<{ lang: string
                 <li key={x.id} style={{ padding: "12px 0" }}>
                   <strong>{companyName(other, lang) || "—"}</strong> {x.product && <>· <Link href={h(`/products/${x.product.id}`)}>{productTitle(x.product, lang)}</Link></>}
                   <div className="muted">
-                    {money(x.value, x.currency)} · {fmtDate(x.closed_at, lang)} · {x.buyer_confirmed ? tr(lang, "Confirmed by buyer", "مؤكدة من المشتري") : tr(lang, "Waiting for buyer confirmation", "بانتظار تأكيد المشتري")}
+                    {money(x.value, x.currency)} · {fmtDate(x.closed_at, lang)} · {!x.seller_confirmed ? tr(lang, "Waiting for supplier confirmation", "بانتظار تأكيد المورد") : x.buyer_confirmed ? tr(lang, "Confirmed by buyer", "مؤكدة من المشتري") : tr(lang, "Waiting for buyer confirmation", "بانتظار تأكيد المشتري")}
                   </div>
+                  {!iAmBuyer && !x.seller_confirmed && (
+                    <form action={confirmDealAction} style={{ marginTop: 6 }}>
+                      <input type="hidden" name="lang" value={lang} />
+                      <input type="hidden" name="id" value={x.id} />
+                      <button className="btn-sm">{tr(lang, "Confirm this order", "تأكيد هذا الطلب")}</button>
+                    </form>
+                  )}
                   {iAmBuyer && !x.buyer_confirmed && (
                     <form action={confirmDealAction} style={{ marginTop: 6 }}>
                       <input type="hidden" name="lang" value={lang} />
@@ -77,7 +84,7 @@ export default async function Deals({ params }: { params: Promise<{ lang: string
             })}
           </ul>
         ) : (
-          <p className="empty">{tr(lang, "Deals appear here when a supplier marks a lead as won. Buyers can then confirm the deal and leave a review.", "تظهر الصفقات هنا عندما يسجّل المورد عميلاً كصفقة ناجحة. يمكن للمشتري بعدها تأكيد الصفقة وإضافة تقييم.")}</p>
+          <p className="empty">{tr(lang, "Deals appear here when a supplier marks a lead as won, or a buyer marks an accepted quote as ordered. Buyers can then leave a review.", "تظهر الصفقات هنا عندما يسجّل المورد عميلاً كصفقة ناجحة، أو يسجّل المشتري عرضاً مقبولاً كطلب مؤكد. يمكن للمشتري بعدها إضافة تقييم.")}</p>
         )}
       </Box>
       {(reviewsAbout ?? []).length > 0 && (

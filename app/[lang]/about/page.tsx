@@ -23,7 +23,7 @@ export default async function AboutPage({ params }: { params: Promise<{ lang: st
           <p>{d.aboutP3}</p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 6 }}>
             <Link href={href(lang, "/products")} className="btn btn-navy">{d.searchProducts}</Link>
-            <Link href={href(lang, "/join")} className="btn btn-outline">{d.bannerSuppliers}</Link>
+            <Link href={`${href(lang, "/join")}?type=supplier`} className="btn btn-outline">{d.bannerSuppliers}</Link>
           </div>
         </div>
       </Box>
