@@ -498,6 +498,8 @@ export async function articleWorkflow(f: FormData) {
   const rule = transitions[action];
   if (!rule || !isUuid(id)) go(lang, back, { tab, err: "save" });
   if (rule.review && !canReview(me.articleRole)) go(lang, back, { tab, err: "forbidden" });
+  // Articles inserted by SQL never went through saveTranslation, so keep the claim table current here.
+  if (["submit", "approve", "schedule", "publish"].includes(action)) await rebuildClaims(id);
   const r = await readiness(id, { forPublish: false });
   if (!r) go(lang, "/editorial");
   if (!rule.from.includes(r.status)) go(lang, back, { tab, err: "badState" });

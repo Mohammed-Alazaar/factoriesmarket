@@ -5,7 +5,7 @@ import "server-only";
 import { cache } from "react";
 import type { Lang } from "@/lib/i18n";
 import { createPublicClient, supabaseConfigured } from "@/lib/supabase/server";
-import type { Block } from "./markdown";
+import { blocksOf, readingMinutes, type Block } from "./markdown";
 
 export const MEDIA_BUCKET = "blog-media";
 
@@ -174,7 +174,7 @@ export type FullArticle = {
 
 const sourceCols = "id,ref_number,source_title,source_url,source_type,manufacturer_name,product_name,model_name,document_type,verification_status,verified_at";
 const translationCols =
-  "id,article_id,language,title,slug,excerpt,meta_description,seo_title,h1,content,secondary_keywords,canonical_url,og_title,og_description,cover_image_path,cover_image_alt,author_display_name,last_reviewed_at,reading_time_minutes,is_indexable,updated_at";
+  "id,article_id,language,title,slug,excerpt,meta_description,seo_title,h1,content,content_markdown,secondary_keywords,canonical_url,og_title,og_description,cover_image_path,cover_image_alt,author_display_name,last_reviewed_at,reading_time_minutes,is_indexable,updated_at";
 
 /**
  * Loads an article with everything shown on its page. `client` defaults to the anonymous client;
@@ -190,6 +190,9 @@ export async function loadArticle(
   if (by.articleId) q = q.eq("article_id", by.articleId);
   const { data: t } = await q.maybeSingle();
   if (!t) return null;
+  t.content = blocksOf(t);
+  t.reading_time_minutes ??= t.content.length ? readingMinutes(t.content) : null;
+  delete t.content_markdown;
   const [{ data: a }, { data: other }, { data: sources }, { data: faqs }, { data: links }] = await Promise.all([
     sb.from("blog_articles").select("id,article_type,search_intent,status,published_at,scheduled_at,updated_at,cluster:blog_clusters(id,slug,name,name_ar,category_id,product_name,product_name_ar)").eq("id", t.article_id).maybeSingle(),
     sb.from("blog_article_translations").select("language,slug").eq("article_id", t.article_id).neq("language", by.lang).maybeSingle(),

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getAccount, type Account } from "@/lib/account";
 import type { Lang } from "@/lib/i18n";
 import { db, requireAccount } from "@/lib/session";
-import { extractClaims, type Block } from "./markdown";
+import { blocksOf, extractClaims } from "./markdown";
 import { checkArticle, type Check, type ReadyTranslation } from "./readiness";
 
 export type ArticleRole = "admin" | "reviewer" | "writer";
@@ -59,8 +59,10 @@ export async function resolveLink(type: LinkType, value: string, lang: Lang): Pr
       return staticPages.includes(p) ? { id: null, url: p } : null;
     }
     case "category": {
+      const id = uuidRe.test(v) ? v : null;
       const slug = /category=([\w-]+)/.exec(v)?.[1] ?? v.replace(/^.*\//, "");
-      const { data } = await sb.from("categories").select("id,slug").eq("slug", slug).eq("is_active", true).maybeSingle();
+      const base = sb.from("categories").select("id,slug").eq("is_active", true);
+      const { data } = await (id ? base.eq("id", id) : base.eq("slug", slug)).maybeSingle();
       return data ? { id: data.id, url: `/products?category=${data.slug}` } : null;
     }
     case "product": {
@@ -106,12 +108,12 @@ export async function linkStillValid(l: { target_type: string; target_id: string
 export async function rebuildClaims(articleId: string) {
   const sb = db();
   const [{ data: ts }, { data: sources }] = await Promise.all([
-    sb.from("blog_article_translations").select("language,content").eq("article_id", articleId),
+    sb.from("blog_article_translations").select("language,content,content_markdown").eq("article_id", articleId),
     sb.from("blog_article_sources").select("id,ref_number").eq("article_id", articleId),
   ]);
   const byNum = new Map((sources ?? []).map((s) => [s.ref_number as number, s.id as string]));
   const rows = (ts ?? []).flatMap((t) =>
-    extractClaims((t.content as Block[]) ?? [])
+    extractClaims(blocksOf(t))
       .filter((c) => byNum.has(c.n))
       .map((c) => ({ article_id: articleId, source_id: byNum.get(c.n)!, language: t.language, claim_text: c.text, section_identifier: c.section, position: c.position })),
   );
@@ -125,7 +127,7 @@ export async function readiness(articleId: string, opts: { forPublish?: boolean 
   const { data: a } = await sb.from("blog_articles").select("id,status,primary_keyword,reviewer_id,cluster_id").eq("id", articleId).maybeSingle();
   if (!a) return null;
   const [{ data: ts }, { data: sources }, { data: links }, dup] = await Promise.all([
-    sb.from("blog_article_translations").select("language,title,slug,seo_title,meta_description,h1,excerpt,content,cover_image_path,cover_image_alt,canonical_url").eq("article_id", articleId),
+    sb.from("blog_article_translations").select("language,title,slug,seo_title,meta_description,h1,excerpt,content,content_markdown,cover_image_path,cover_image_alt,canonical_url").eq("article_id", articleId),
     sb.from("blog_article_sources").select("ref_number,verification_status,source_url,source_type").eq("article_id", articleId),
     sb.from("blog_article_internal_links").select("target_type,target_id,target_url,language").eq("article_id", articleId),
     a.primary_keyword
@@ -136,7 +138,7 @@ export async function readiness(articleId: string, opts: { forPublish?: boolean 
   const checks = checkArticle(
     {
       primary_keyword: a.primary_keyword,
-      translations: (ts ?? []) as ReadyTranslation[],
+      translations: (ts ?? []).map((t) => ({ ...t, content: blocksOf(t) })) as ReadyTranslation[],
       sources: sources ?? [],
       brokenLinks: valid.filter((v) => !v).length,
       duplicatePrimary: Boolean(dup.data?.length),
