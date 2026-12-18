@@ -6,6 +6,7 @@ import { fmtDate, money, productTitle } from "@/lib/dashdata";
 import { href, tr, type Lang } from "@/lib/i18n";
 import { productStatus } from "@/lib/labels";
 import { db, requireSeller } from "@/lib/session";
+import PendingButton from "@/components/PendingButton";
 
 export const metadata = { title: "My products" };
 
@@ -52,9 +53,9 @@ export default async function MyProducts({ params }: { params: Promise<{ lang: s
                         <input type="hidden" name="lang" value={lang} />
                         <input type="hidden" name="id" value={p.id} />
                         {p.status === "published" ? (
-                          <button className="btn-sm" name="status" value="unpublished">{tr(lang, "Hide", "إخفاء")}</button>
+                          <PendingButton className="btn-sm" name="status" value="unpublished">{tr(lang, "Hide", "إخفاء")}</PendingButton>
                         ) : p.status === "unpublished" || p.status === "draft" ? (
-                          <button className="btn-sm" name="status" value="published">{tr(lang, "Publish", "نشر")}</button>
+                          <PendingButton className="btn-sm" name="status" value="published">{tr(lang, "Publish", "نشر")}</PendingButton>
                         ) : null}
                         <Link className="btn-sm" href={href(lang, `/dashboard/products/${p.id}`)}>{tr(lang, "Edit", "تعديل")}</Link>
                       </form>

@@ -9,6 +9,7 @@ import { fmtDate, unreadMessages } from "@/lib/dashdata";
 import { formMessages, getDict, href, tr, type Lang } from "@/lib/i18n";
 import { companyStatus, roleLabels, stages, verification } from "@/lib/labels";
 import { db, requireAccount } from "@/lib/session";
+import PendingButton from "@/components/PendingButton";
 
 export const metadata = { title: "Dashboard" };
 
@@ -161,7 +162,7 @@ export default async function Overview({ params }: { params: Promise<{ lang: str
           more={unreadNotifs ? (
             <form action={markNotificationsReadAction}>
               <input type="hidden" name="lang" value={lang} />
-              <button className="linkbtn">{tr(lang, "Mark all as read", "تعليم الكل كمقروء")}</button>
+              <PendingButton className="linkbtn">{tr(lang, "Mark all as read", "تعليم الكل كمقروء")}</PendingButton>
             </form>
           ) : undefined}
         >

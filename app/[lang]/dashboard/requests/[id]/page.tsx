@@ -8,6 +8,7 @@ import { companyName, fmtDate, money } from "@/lib/dashdata";
 import { getDict, href, tr, type Lang } from "@/lib/i18n";
 import { label, businessTypes, quoteStatus, rfqStatus } from "@/lib/labels";
 import { db, isUuid, requireCompany } from "@/lib/session";
+import PendingButton from "@/components/PendingButton";
 
 export const metadata = { title: "Buying request" };
 
@@ -60,11 +61,11 @@ export default async function RequestDetail({ params }: { params: Promise<{ lang
             {hidden}
             {r.status === "open" ? (
               <>
-                <button className="btn-sm" name="status" value="awarded">{tr(lang, "Mark as done (supplier chosen)", "تم اختيار مورد")}</button>
-                <button className="btn-sm" name="status" value="cancelled">{tr(lang, "Close request", "إغلاق الطلب")}</button>
+                <PendingButton className="btn-sm" name="status" value="awarded">{tr(lang, "Mark as done (supplier chosen)", "تم اختيار مورد")}</PendingButton>
+                <PendingButton className="btn-sm" name="status" value="cancelled">{tr(lang, "Close request", "إغلاق الطلب")}</PendingButton>
               </>
             ) : (
-              <button className="btn-sm" name="status" value="open">{tr(lang, "Reopen request", "إعادة فتح الطلب")}</button>
+              <PendingButton className="btn-sm" name="status" value="open">{tr(lang, "Reopen request", "إعادة فتح الطلب")}</PendingButton>
             )}
             <Link className="btn-sm" href={h(`/buying-requests/${r.id}`)}>{tr(lang, "Public page", "الصفحة العامة")}</Link>
           </form>
@@ -103,10 +104,10 @@ export default async function RequestDetail({ params }: { params: Promise<{ lang
                       <form action={quoteDecisionAction} className="inline-form" style={{ justifyContent: "flex-end" }}>
                         <input type="hidden" name="lang" value={lang} />
                         <input type="hidden" name="quoteId" value={q.id} />
-                        {q.status !== "accepted" && <button className="btn-sm" name="decision" value="accept">{tr(lang, "Accept", "قبول")}</button>}
-                        {q.status === "accepted" && !ordered.has(q.seller_company_id) && <button className="btn-sm" formAction={markOrderedAction}>{tr(lang, "Mark as ordered", "تسجيل كطلب مؤكد")}</button>}
+                        {q.status !== "accepted" && <PendingButton className="btn-sm" name="decision" value="accept">{tr(lang, "Accept", "قبول")}</PendingButton>}
+                        {q.status === "accepted" && !ordered.has(q.seller_company_id) && <PendingButton className="btn-sm" formAction={markOrderedAction}>{tr(lang, "Mark as ordered", "تسجيل كطلب مؤكد")}</PendingButton>}
                         {q.status === "accepted" && ordered.has(q.seller_company_id) && <Link className="btn-sm" href={h("/dashboard/deals")}>{tr(lang, "Ordered", "تم الطلب")}</Link>}
-                        {q.status !== "rejected" && <button className="btn-sm" name="decision" value="reject">{tr(lang, "Decline", "رفض")}</button>}
+                        {q.status !== "rejected" && <PendingButton className="btn-sm" name="decision" value="reject">{tr(lang, "Decline", "رفض")}</PendingButton>}
                         {convBySeller.get(q.seller_company_id) && <Link className="btn-sm" href={h(`/dashboard/messages/${convBySeller.get(q.seller_company_id)}`)}>{tr(lang, "Message", "مراسلة")}</Link>}
                       </form>
                     </td>

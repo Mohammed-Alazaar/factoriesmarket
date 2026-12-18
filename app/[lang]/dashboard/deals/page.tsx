@@ -5,6 +5,7 @@ import Box from "@/components/Box";
 import { companyName, fmtDate, money, productTitle } from "@/lib/dashdata";
 import { formMessages, getDict, href, tr, type Lang } from "@/lib/i18n";
 import { db, requireCompany } from "@/lib/session";
+import PendingButton from "@/components/PendingButton";
 
 export const metadata = { title: "Deals & reviews" };
 
@@ -46,14 +47,14 @@ export default async function Deals({ params }: { params: Promise<{ lang: string
                     <form action={confirmDealAction} style={{ marginTop: 6 }}>
                       <input type="hidden" name="lang" value={lang} />
                       <input type="hidden" name="id" value={x.id} />
-                      <button className="btn-sm">{tr(lang, "Confirm this order", "تأكيد هذا الطلب")}</button>
+                      <PendingButton className="btn-sm">{tr(lang, "Confirm this order", "تأكيد هذا الطلب")}</PendingButton>
                     </form>
                   )}
                   {iAmBuyer && !x.buyer_confirmed && (
                     <form action={confirmDealAction} style={{ marginTop: 6 }}>
                       <input type="hidden" name="lang" value={lang} />
                       <input type="hidden" name="id" value={x.id} />
-                      <button className="btn-sm">{tr(lang, "Confirm this deal", "تأكيد الصفقة")}</button>
+                      <PendingButton className="btn-sm">{tr(lang, "Confirm this deal", "تأكيد الصفقة")}</PendingButton>
                     </form>
                   )}
                   {iAmBuyer && !reviewed && (
@@ -99,7 +100,7 @@ export default async function Deals({ params }: { params: Promise<{ lang: string
                   <input type="hidden" name="lang" value={lang} />
                   <input type="hidden" name="id" value={r.id} />
                   <input name="reply" defaultValue={r.seller_reply ?? ""} placeholder={tr(lang, "Public reply", "رد علني")} style={{ flex: 1, minWidth: 200 }} />
-                  <button className="btn-sm">{tr(lang, "Save reply", "حفظ الرد")}</button>
+                  <PendingButton className="btn-sm">{tr(lang, "Save reply", "حفظ الرد")}</PendingButton>
                 </form>
               </li>
             ))}

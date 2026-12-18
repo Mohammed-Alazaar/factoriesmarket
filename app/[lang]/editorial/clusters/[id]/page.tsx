@@ -10,6 +10,7 @@ import { intentLabels, pickL, statusLabels, typeLabels } from "@/lib/articles/da
 import { canReview, requireStaff } from "@/lib/articles/server";
 import { href, tr, type Lang } from "@/lib/i18n";
 import { db, isUuid } from "@/lib/session";
+import PendingButton from "@/components/PendingButton";
 
 export const metadata = { title: "Content cluster" };
 
@@ -91,7 +92,7 @@ export default async function ClusterPage({ params, searchParams }: { params: Pr
                 </tbody>
               </table>
             </div>
-            <div className="box-body"><button className="btn-sm">{tr(lang, "Save order and priorities", "حفظ الترتيب والأولويات")}</button></div>
+            <div className="box-body"><PendingButton className="btn-sm">{tr(lang, "Save order and priorities", "حفظ الترتيب والأولويات")}</PendingButton></div>
           </form>
         ) : (
           <p className="empty">{tr(lang, "No articles yet. Propose the first one below: one article per distinct search intent.", "لا توجد مقالات بعد. اقترح أول مقال أدناه: مقال واحد لكل نية بحث مختلفة.")}</p>
@@ -110,7 +111,7 @@ export default async function ClusterPage({ params, searchParams }: { params: Pr
             <label>{tr(lang, "Search intent", "نية البحث")}<select name="search_intent">{Object.entries(intentLabels).map(([k, v]) => <option key={k} value={k}>{v[lang]}</option>)}</select></label>
             <label>{tr(lang, "Priority", "الأولوية")}<select name="priority" defaultValue={3}>{[1, 2, 3, 4, 5].map((p) => <option key={p} value={p}>{p}</option>)}</select></label>
           </div>
-          <div><button className="btn btn-orange">{tr(lang, "Create article", "إنشاء المقال")}</button></div>
+          <div><PendingButton className="btn btn-orange">{tr(lang, "Create article", "إنشاء المقال")}</PendingButton></div>
         </form>
       </Box>
 
@@ -125,7 +126,7 @@ export default async function ClusterPage({ params, searchParams }: { params: Pr
           <form action={deleteCluster} className="box-body">
             <input type="hidden" name="lang" value={lang} />
             <input type="hidden" name="id" value={id} />
-            <button className="linkbtn danger">{tr(lang, "Delete this empty cluster", "حذف هذه المجموعة الفارغة")}</button>
+            <PendingButton className="linkbtn danger">{tr(lang, "Delete this empty cluster", "حذف هذه المجموعة الفارغة")}</PendingButton>
           </form>
         )}
       </Box>

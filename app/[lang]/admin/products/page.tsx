@@ -5,6 +5,7 @@ import { companyName, fmtDate, productTitle } from "@/lib/dashdata";
 import { href, tr, type Lang } from "@/lib/i18n";
 import { label, productStatus } from "@/lib/labels";
 import { db } from "@/lib/session";
+import PendingButton from "@/components/PendingButton";
 
 export const metadata = { title: "Products" };
 
@@ -25,7 +26,7 @@ export default async function AdminProducts({ params, searchParams }: { params: 
       <form className="filters" method="get">
         <label>{tr(lang, "Search", "بحث")}<input name="q" defaultValue={sp.q ?? ""} /></label>
         <label>{tr(lang, "Status", "الحالة")}<select name="status" defaultValue={sp.status ?? ""}><option value="">—</option>{Object.keys(productStatus).map((k) => <option key={k} value={k}>{label(productStatus, k, lang)}</option>)}</select></label>
-        <button className="btn-sm">{tr(lang, "Filter", "تصفية")}</button>
+        <PendingButton className="btn-sm">{tr(lang, "Filter", "تصفية")}</PendingButton>
       </form>
       <div className="tablewrap">
         <table>
@@ -42,7 +43,7 @@ export default async function AdminProducts({ params, searchParams }: { params: 
                     <input type="hidden" name="lang" value={lang} />
                     <input type="hidden" name="id" value={p.id} />
                     <select name="status" defaultValue={p.status}>{["published", "unpublished", "pending_review", "rejected"].map((k) => <option key={k} value={k}>{label(productStatus, k, lang)}</option>)}</select>
-                    <button className="btn-sm">{tr(lang, "Save", "حفظ")}</button>
+                    <PendingButton className="btn-sm">{tr(lang, "Save", "حفظ")}</PendingButton>
                   </form>
                 </td>
               </tr>

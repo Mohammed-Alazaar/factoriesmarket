@@ -11,6 +11,7 @@ import { formMessages, getDict, href, tr, type Lang } from "@/lib/i18n";
 import { buyerTypes, businessTypes, employees, incoterms, label, moneyRanges, verification } from "@/lib/labels";
 import { db, requireCompany } from "@/lib/session";
 import { buyerScoreItems, sellerScoreItems } from "@/lib/score";
+import PendingButton from "@/components/PendingButton";
 
 export const metadata = { title: "Company profile" };
 
@@ -222,7 +223,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
                     <strong>{x.cert_type}</strong>
                     <span className="muted">{[x.issuer, x.number, x.expires_at ? `${tr(lang, "expires", "تنتهي")} ${fmtDate(x.expires_at, lang)}` : ""].filter(Boolean).join(" · ")}</span>
                     {x.verified && <span className="verified">✓</span>}
-                    <button className="linkbtn danger" style={{ fontSize: 12 }}>{tr(lang, "Remove", "حذف")}</button>
+                    <PendingButton className="linkbtn danger" style={{ fontSize: 12 }}>{tr(lang, "Remove", "حذف")}</PendingButton>
                   </form>
                 </li>
               ))}
@@ -272,7 +273,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
           <form action={changeCompanyKindAction} className="box-body inline-form">
             <input type="hidden" name="lang" value={lang} />
             <span>{seller ? tr(lang, "Turn on buyer tools: post buying requests and compare quotes.", "فعّل أدوات المشتري: انشر طلبات شراء وقارن العروض.") : tr(lang, "Turn on supplier tools: list products, receive inquiries and manage leads.", "فعّل أدوات المورد: أضف منتجات واستقبل الاستفسارات وأدر العملاء.")}</span>
-            <button className="btn-sm">{tr(lang, "Turn on", "تفعيل")}</button>
+            <PendingButton className="btn-sm">{tr(lang, "Turn on", "تفعيل")}</PendingButton>
           </form>
         </Box>
       )}

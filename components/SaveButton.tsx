@@ -2,6 +2,7 @@ import { toggleSaveAction } from "@/app/dash-actions";
 import { getAccount } from "@/lib/account";
 import { tr, type Lang } from "@/lib/i18n";
 import { db } from "@/lib/session";
+import PendingButton from "@/components/PendingButton";
 
 /** Save / unsave a product, company or buying request. */
 export default async function SaveButton({ lang, type, id, back }: { lang: Lang; type: "product" | "company" | "rfq"; id: string; back: string }) {
@@ -18,7 +19,7 @@ export default async function SaveButton({ lang, type, id, back }: { lang: Lang;
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="back" value={back} />
       <input type="hidden" name="saved" value={saved ? "1" : "0"} />
-      <button className="btn btn-outline" type="submit">{saved ? `★ ${tr(lang, "Saved", "محفوظ")}` : `☆ ${tr(lang, "Save", "حفظ")}`}</button>
+      <PendingButton className="btn btn-outline" type="submit">{saved ? `★ ${tr(lang, "Saved", "محفوظ")}` : `☆ ${tr(lang, "Save", "حفظ")}`}</PendingButton>
     </form>
   );
 }

@@ -5,6 +5,7 @@ import { companyName, fmtDate } from "@/lib/dashdata";
 import { href, tr, type Lang } from "@/lib/i18n";
 import { label, rfqStatus } from "@/lib/labels";
 import { db } from "@/lib/session";
+import PendingButton from "@/components/PendingButton";
 
 export const metadata = { title: "Buying requests" };
 
@@ -22,7 +23,7 @@ export default async function AdminRfqs({ params, searchParams }: { params: Prom
     <Box as="h1" title={`${tr(lang, "Buying requests", "طلبات الشراء")} (${(data ?? []).length})`}>
       <form className="filters" method="get">
         <label>{tr(lang, "Status", "الحالة")}<select name="status" defaultValue={sp.status ?? ""}><option value="">—</option>{Object.keys(rfqStatus).map((k) => <option key={k} value={k}>{label(rfqStatus, k, lang)}</option>)}</select></label>
-        <button className="btn-sm">{tr(lang, "Filter", "تصفية")}</button>
+        <PendingButton className="btn-sm">{tr(lang, "Filter", "تصفية")}</PendingButton>
       </form>
       <div className="tablewrap">
         <table>
@@ -40,7 +41,7 @@ export default async function AdminRfqs({ params, searchParams }: { params: Prom
                     <input type="hidden" name="lang" value={lang} />
                     <input type="hidden" name="id" value={r.id} />
                     <select name="status" defaultValue={r.status}>{["open", "pending_review", "cancelled", "expired"].map((k) => <option key={k} value={k}>{label(rfqStatus, k, lang)}</option>)}</select>
-                    <button className="btn-sm">{tr(lang, "Save", "حفظ")}</button>
+                    <PendingButton className="btn-sm">{tr(lang, "Save", "حفظ")}</PendingButton>
                   </form>
                 </td>
               </tr>

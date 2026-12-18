@@ -7,6 +7,7 @@ import { companyName, fmtDate, money, productTitle } from "@/lib/dashdata";
 import { getDict, href, tr, type Lang } from "@/lib/i18n";
 import { currencies, label, lostReasons, stageOrder, stages } from "@/lib/labels";
 import { db, isUuid, requireSeller } from "@/lib/session";
+import PendingButton from "@/components/PendingButton";
 
 export const metadata = { title: "Lead" };
 
@@ -74,7 +75,7 @@ export default async function LeadPage({ params }: { params: Promise<{ lang: str
                       {hidden}
                       <input type="hidden" name="taskId" value={t.id} />
                       <input type="hidden" name="done" value={t.done_at ? "0" : "1"} />
-                      <button className="btn-sm" aria-label={t.done_at ? "Undo" : "Done"}>{t.done_at ? "☑" : "☐"}</button>
+                      <PendingButton className="btn-sm" aria-label={t.done_at ? "Undo" : "Done"}>{t.done_at ? "☑" : "☐"}</PendingButton>
                       <span style={{ textDecoration: t.done_at ? "line-through" : undefined }}>{t.title}</span>
                       {t.due_at && <span className="muted">· {fmtDate(t.due_at, lang)}</span>}
                     </form>
@@ -86,7 +87,7 @@ export default async function LeadPage({ params }: { params: Promise<{ lang: str
               {hidden}
               <input name="title" placeholder={tr(lang, "e.g. Send samples", "مثال: إرسال عينات")} required style={{ flex: 1, minWidth: 160 }} />
               <input type="date" name="due" />
-              <button className="btn-sm">{tr(lang, "Add task", "إضافة مهمة")}</button>
+              <PendingButton className="btn-sm">{tr(lang, "Add task", "إضافة مهمة")}</PendingButton>
             </form>
           </Box>
 

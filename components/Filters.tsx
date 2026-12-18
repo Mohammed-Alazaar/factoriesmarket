@@ -1,6 +1,7 @@
 import CountrySelect from "@/components/CountrySelect";
 import { getDict, tr, type Lang } from "@/lib/i18n";
 import { businessTypes, label } from "@/lib/labels";
+import PendingButton from "@/components/PendingButton";
 
 /** Filter bar for product and supplier lists (plain GET form, works without JavaScript). */
 export default function Filters({ lang, action, values, showSort = false }: { lang: Lang; action: string; values: Record<string, string | undefined>; showSort?: boolean }) {
@@ -28,7 +29,7 @@ export default function Filters({ lang, action, values, showSort = false }: { la
       <label className="radio" style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingBottom: 6 }}>
         <input type="checkbox" name="verified" value="1" defaultChecked={values.verified === "1"} /> {tr(lang, "Verified only", "الموثقون فقط")}
       </label>
-      <button className="btn-sm" type="submit">{tr(lang, "Apply", "تطبيق")}</button>
+      <PendingButton className="btn-sm" type="submit">{tr(lang, "Apply", "تطبيق")}</PendingButton>
     </form>
   );
 }

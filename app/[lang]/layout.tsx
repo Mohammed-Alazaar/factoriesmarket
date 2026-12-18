@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import Analytics from "@/components/Analytics";
 import { GoogleTagHead, GoogleTagNoScript } from "@/components/GoogleTag";
+import NavProgress from "@/components/NavProgress";
 import SiteFooter from "@/components/SiteFooter";
 import { getAccount } from "@/lib/account";
 import SiteHeader from "@/components/SiteHeader";
@@ -62,6 +63,9 @@ export default async function RootLayout({ children, params }: { children: React
     <html lang={lang} dir={d.dir}>
       <body>
         <GoogleTagNoScript />
+        <Suspense fallback={null}>
+          <NavProgress />
+        </Suspense>
         <SiteHeader lang={lang} d={d} />
         <main className="wrap main">{children}</main>
         <SiteFooter lang={lang} d={d} />

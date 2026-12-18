@@ -4,6 +4,7 @@ import EditorialNotice from "@/components/EditorialNotice";
 import { requireStaff } from "@/lib/articles/server";
 import { tr, type Lang } from "@/lib/i18n";
 import { db } from "@/lib/session";
+import PendingButton from "@/components/PendingButton";
 
 export const metadata = { title: "Writers & reviewers" };
 
@@ -33,7 +34,7 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
                       <form action={removeStaff}>
                         <input type="hidden" name="lang" value={lang} />
                         <input type="hidden" name="user_id" value={s.user_id} />
-                        <button className="linkbtn danger">{tr(lang, "Remove", "إزالة")}</button>
+                        <PendingButton className="linkbtn danger">{tr(lang, "Remove", "إزالة")}</PendingButton>
                       </form>
                     </td>
                   </tr>
@@ -46,7 +47,7 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
           <input type="hidden" name="lang" value={lang} />
           <label className="inline-form">{tr(lang, "Account email", "البريد الإلكتروني للحساب")}<input name="email" type="email" required /></label>
           <select name="role" defaultValue="writer"><option value="writer">{tr(lang, "Writer", "كاتب")}</option><option value="reviewer">{tr(lang, "Reviewer", "مراجع")}</option></select>
-          <button className="btn-sm">{tr(lang, "Add / change role", "إضافة / تغيير الدور")}</button>
+          <PendingButton className="btn-sm">{tr(lang, "Add / change role", "إضافة / تغيير الدور")}</PendingButton>
         </form>
       </Box>
     </>

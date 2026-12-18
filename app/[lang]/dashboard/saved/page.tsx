@@ -4,6 +4,7 @@ import Box from "@/components/Box";
 import { companyName, productTitle } from "@/lib/dashdata";
 import { getDict, href, tr, type Lang } from "@/lib/i18n";
 import { db, requireAccount } from "@/lib/session";
+import PendingButton from "@/components/PendingButton";
 
 export const metadata = { title: "Saved items" };
 
@@ -26,7 +27,7 @@ export default async function Saved({ params }: { params: Promise<{ lang: string
       <input type="hidden" name="type" value={type} />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="saved" value="1" />
-      <button className="linkbtn muted" style={{ fontSize: 12 }}>{tr(lang, "Remove", "إزالة")}</button>
+      <PendingButton className="linkbtn muted" style={{ fontSize: 12 }}>{tr(lang, "Remove", "إزالة")}</PendingButton>
     </form>
   );
   const empty = <p className="empty">{tr(lang, "Nothing saved yet. Use the Save button on products, suppliers and buying requests.", "لا شيء محفوظ بعد. استخدم زر الحفظ في المنتجات والموردين وطلبات الشراء.")}</p>;

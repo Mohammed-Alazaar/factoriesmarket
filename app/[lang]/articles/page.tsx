@@ -7,6 +7,7 @@ import { breadcrumbLd } from "@/lib/articles/seo";
 import { t } from "@/lib/db";
 import { getDict, href, tr, type Lang } from "@/lib/i18n";
 import { jsonLd, localPath, pageMeta, siteUrl } from "@/lib/site";
+import PendingButton from "@/components/PendingButton";
 
 type P = { params: Promise<{ lang: string }>; searchParams: Promise<{ q?: string }> };
 
@@ -80,7 +81,7 @@ export default async function ArticlesPage({ params, searchParams }: P) {
               </p>
               <form method="get" className="inline-form" role="search">
                 <input name="q" defaultValue={q} placeholder={tr(lang, "Search articles", "ابحث في المقالات")} aria-label={tr(lang, "Search articles", "ابحث في المقالات")} style={{ flex: "1 1 240px" }} />
-                <button className="btn-sm">{d.search}</button>
+                <PendingButton className="btn-sm">{d.search}</PendingButton>
               </form>
             </div>
           </Box>

@@ -1,6 +1,7 @@
 import { saveKeyword } from "@/app/article-actions";
 import { intentLabels } from "@/lib/articles/data";
 import { tr, type Lang } from "@/lib/i18n";
+import PendingButton from "@/components/PendingButton";
 
 export const kwTypeLabels: Record<string, { en: string; ar: string }> = {
   primary: { en: "Primary", ar: "رئيسية" },
@@ -29,7 +30,7 @@ export default function KeywordForm({ lang, clusterId, articles, back }: { lang:
         <label>{tr(lang, "Data source (required with numbers)", "مصدر البيانات (مطلوب مع الأرقام)")}<input name="source" placeholder="Google Keyword Planner, Ahrefs, Semrush…" /></label>
       </div>
       <label>{tr(lang, "Notes", "ملاحظات")}<input name="notes" /></label>
-      <div><button className="btn btn-navy">{tr(lang, "Add keyword", "إضافة كلمة")}</button></div>
+      <div><PendingButton className="btn btn-navy">{tr(lang, "Add keyword", "إضافة كلمة")}</PendingButton></div>
     </form>
   );
 }
