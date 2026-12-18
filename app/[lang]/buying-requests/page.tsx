@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { pageMeta } from "@/lib/site";
 import Box from "@/components/Box";
-import { listRfqs, t } from "@/lib/db";
+import Pager from "@/components/Pager";
+import { listRfqs, PAGE_SIZE, pageOf, t } from "@/lib/db";
 import { getAccount } from "@/lib/account";
 import { track } from "@/lib/analytics/server";
 import { getDict, href, tr, type Lang } from "@/lib/i18n";
@@ -16,12 +17,16 @@ export default async function RequestsPage({
   searchParams,
 }: {
   params: Promise<{ lang: string }>;
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; page?: string }>;
 }) {
   const lang = (await params).lang as Lang;
-  const { q = "" } = await searchParams;
+  const sp = await searchParams;
+  const { q = "" } = sp;
+  const page = pageOf(sp.page);
   const d = getDict(lang);
-  const list = await listRfqs({ q });
+  const rows = await listRfqs({ q, offset: (page - 1) * PAGE_SIZE, limit: PAGE_SIZE + 1 });
+  const hasNext = rows.length > PAGE_SIZE;
+  const list = rows.slice(0, PAGE_SIZE);
   if (q.trim()) {
     const acc = await getAccount();
     await track("search_performed", { search_type: "buying_requests", query_raw: q.trim(), result_count: list.length, is_zero_result: list.length === 0, locale: lang }, acc?.userId);
@@ -33,7 +38,7 @@ export default async function RequestsPage({
         <Link href={href(lang, "/")}>{d.home}</Link> › {d.buyingRequests}
       </div>
       <div className="row">
-        <Box as="h1" title={d.buyingRequests} more={<span className="muted">{list.length} {d.results}</span>} style={{ flex: "999 1 600px", minWidth: 0 }}>
+        <Box as="h1" title={d.buyingRequests} more={<span className="muted">{hasNext || page > 1 ? tr(lang, `Page ${page}`, `صفحة ${page}`) : `${list.length} ${d.results}`}</span>} style={{ flex: "999 1 600px", minWidth: 0 }}>
           <p className="muted" style={{ margin: 0, padding: "10px 12px", borderBottom: "1px solid #EEE" }}>{d.requestsIntro}</p>
           <div className="tablewrap">
             <table className="stack">
@@ -59,6 +64,7 @@ export default async function RequestsPage({
               </tbody>
             </table>
           </div>
+          <Pager lang={lang} base={href(lang, "/buying-requests")} params={sp} page={page} hasNext={hasNext} />
         </Box>
         <Box title={d.postRequestTitle} style={{ flex: "1 1 280px" }}>
           <div className="box-body form">

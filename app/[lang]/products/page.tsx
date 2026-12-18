@@ -7,7 +7,8 @@ import RelatedArticles from "@/components/RelatedArticles";
 import { TrackView } from "@/components/Track";
 import { getAccount } from "@/lib/account";
 import { track } from "@/lib/analytics/server";
-import { findCategory, listProducts, t } from "@/lib/db";
+import Pager from "@/components/Pager";
+import { findCategory, listProducts, PAGE_SIZE, pageOf, t } from "@/lib/db";
 import { alternates, pageMeta } from "@/lib/site";
 import { logSearch } from "@/lib/events";
 import { getDict, href, tr, type Lang } from "@/lib/i18n";
@@ -29,7 +30,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   return { ...pageMeta(lang, "/products", getDict(lang).products, tr(lang, "Browse products from manufacturers and suppliers worldwide that export to the Middle East and the Gulf. Contact suppliers directly for free.", "تصفح منتجات المصانع والموردين من حول العالم الذين يصدّرون إلى الشرق الأوسط والخليج، وتواصل معهم مباشرة مجاناً.")), robots: sp.q ? { index: false } : undefined };
 }
 
-type SP = { q?: string; category?: string; country?: string; type?: string; verified?: string; sort?: string };
+type SP = { q?: string; category?: string; country?: string; type?: string; verified?: string; sort?: string; page?: string };
 
 export default async function ProductsPage({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<SP> }) {
   const lang = (await params).lang as Lang;
@@ -40,7 +41,10 @@ export default async function ProductsPage({ params, searchParams }: { params: P
   const cat = found?.cat;
   const sector = found?.node ?? found?.parent ?? null;
   const needle = q.trim();
-  const list = await listProducts({ q, category: cat?.slug, country: sp.country || undefined, businessType: sp.type || undefined, verified: sp.verified === "1", sort: sp.sort });
+  const page = pageOf(sp.page);
+  const rows = await listProducts({ q, category: cat?.slug, country: sp.country || undefined, businessType: sp.type || undefined, verified: sp.verified === "1", sort: sp.sort, offset: (page - 1) * PAGE_SIZE, limit: PAGE_SIZE + 1 });
+  const hasNext = rows.length > PAGE_SIZE;
+  const list = rows.slice(0, PAGE_SIZE);
   if (needle || cat) {
     const acc = await getAccount();
     await track(
@@ -65,7 +69,7 @@ export default async function ProductsPage({ params, searchParams }: { params: P
         <Box title={d.allCategories} style={{ flex: "0 1 228px" }} className="sidecats">
           <CategoryList lang={lang} active={sector?.slug} />
         </Box>
-        <Box as="h1" title={title} more={<span className="muted">{list.length} {d.results}</span>} style={{ flex: "999 1 600px", minWidth: 0 }}>
+        <Box as="h1" title={title} more={<span className="muted">{hasNext || page > 1 ? tr(lang, `Page ${page}`, `صفحة ${page}`) : `${list.length} ${d.results}`}</span>} style={{ flex: "999 1 600px", minWidth: 0 }}>
           {sector && sector.children.length > 0 && (
             <div className="subcats">
               <Link href={href(lang, `/products?category=${sector.slug}`)} className={cat?.slug === sector.slug ? "on" : undefined}>{tr(lang, "All", "الكل")}</Link>
@@ -95,6 +99,7 @@ export default async function ProductsPage({ params, searchParams }: { params: P
               </p>
             </div>
           )}
+          <Pager lang={lang} base={href(lang, "/products")} params={sp} page={page} hasNext={hasNext} />
         </Box>
       </div>
       {cat && <RelatedArticles lang={lang} categorySlug={cat.slug} />}

@@ -30,7 +30,13 @@ export type SupplierVM = {
   employees?: string | null;
   countryCode?: string | null;
 };
-export type ListOpts = { q?: string; category?: string; limit?: number; country?: string; verified?: boolean; businessType?: string; sort?: string };
+export type ListOpts = { q?: string; category?: string; limit?: number; offset?: number; country?: string; verified?: boolean; businessType?: string; sort?: string; companyId?: string; excludeId?: string };
+
+/** Rows per page on the public product, supplier and buying-request lists. */
+export const PAGE_SIZE = 24;
+
+/** Reads ?page= into a 1-based page number. */
+export const pageOf = (v: string | undefined) => Math.min(1000, Math.max(1, Math.floor(Number(v)) || 1));
 const verifiedLevels = ["documents", "video_call", "onsite_audit"];
 export type RfqVM = { id: string; what: T; qty: T; country: T; date: T };
 export type CategoryVM = { id: string | null; slug: string; name: T };
@@ -173,8 +179,11 @@ export async function listProducts(opts: ListOpts = {}): Promise<ProductVM[]> {
       if (!ids.length) return [];
       query = query.in("category_id", ids);
     }
+    if (opts.companyId) query = query.eq("company_id", opts.companyId);
+    if (opts.excludeId) query = query.neq("id", opts.excludeId);
     if (q) query = query.or(`title_en.ilike.%${q}%,title_ar.ilike.%${q}%,description_en.ilike.%${q}%,description_ar.ilike.%${q}%`);
-    if (opts.limit) query = query.limit(opts.limit);
+    const offset = opts.offset ?? 0;
+    query = query.range(offset, offset + (opts.limit ?? PAGE_SIZE + 1) - 1);
     const { data, error } = await query;
     if (!error && data) return data.map(mapProduct);
   }
@@ -231,7 +240,10 @@ export async function listSuppliers(opts: ListOpts = {}): Promise<SupplierVM[]> 
     if (opts.businessType) query = query.eq("business_type", opts.businessType);
     if (opts.verified) query = query.in("verification_level", verifiedLevels);
     if (q) query = query.or(`legal_name.ilike.%${q}%,trade_name_en.ilike.%${q}%,trade_name_ar.ilike.%${q}%,city.ilike.%${q}%`);
-    if (opts.limit) query = query.limit(opts.limit);
+    // With a category the match is made below on each company's products, so read a wider window and page after filtering.
+    const offset = opts.offset ?? 0;
+    const want = opts.limit ?? PAGE_SIZE + 1;
+    query = opts.category ? query.limit(1000) : query.range(offset, offset + want - 1);
     const { data, error } = await query;
     if (!error && data) {
       let rows = data;
@@ -239,6 +251,7 @@ export async function listSuppliers(opts: ListOpts = {}): Promise<SupplierVM[]> 
         const ids = await categoryIds(opts.category);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         rows = rows.filter((c: any) => (c.products ?? []).some((p: any) => p.status === "published" && ids.includes(p.category_id)));
+        rows = rows.slice(offset, offset + want);
       }
       return rows.map(mapCompany);
     }
@@ -258,7 +271,7 @@ export async function getSupplier(id: string): Promise<{ supplier: SupplierVM; p
 }
 
 // ---------- buying requests ----------
-export async function listRfqs(opts: { q?: string; limit?: number } = {}): Promise<RfqVM[]> {
+export async function listRfqs(opts: { q?: string; limit?: number; offset?: number } = {}): Promise<RfqVM[]> {
   const q = clean(opts.q ?? "");
   if (supabaseConfigured) {
     const sb = await createClient();
@@ -269,7 +282,8 @@ export async function listRfqs(opts: { q?: string; limit?: number } = {}): Promi
       .eq("visibility", "public")
       .order("created_at", { ascending: false });
     if (q) query = query.ilike("title", `%${q}%`);
-    if (opts.limit) query = query.limit(opts.limit);
+    const offset = opts.offset ?? 0;
+    query = query.range(offset, offset + (opts.limit ?? PAGE_SIZE + 1) - 1);
     const { data, error } = await query;
     if (!error && data) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
