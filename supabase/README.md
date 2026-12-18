@@ -9,6 +9,7 @@ Run in the Supabase SQL Editor, in order:
 5. `005_categories.sql` — the full product category list: 24 sectors with 129 sub-categories. Safe to run again.
 6. `006_seller_categories.sql` — suppliers' main categories, so buying requests reach new suppliers before they list products. Safe to run again.
 7. `007_articles.sql` — the bilingual SEO Articles system (clusters, translations, sources, FAQs, keywords, revisions), its security rules and the `blog-media` bucket. Safe to run again. See `docs/ARTICLES.md`.
+8. `008_admin_delete_articles.sql` — lets admins delete any article permanently (published or archived too) from the editorial desk. Safe to run again.
 
 Storage buckets (`media` public, `private-docs` private) are created by the site the first time someone uploads a photo or document.
 

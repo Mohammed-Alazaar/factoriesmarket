@@ -15,6 +15,7 @@ import {
   uploadMedia,
 } from "@/app/article-actions";
 import Box from "@/components/Box";
+import ConfirmButton from "@/components/ConfirmButton";
 import EditorialNotice from "@/components/EditorialNotice";
 import TzOffset from "@/components/TzOffset";
 import { docTypeLabels, intentLabels, mediaUrl, pickL, sourceTypeLabels, statusLabels, typeLabels, verifyLabels } from "@/lib/articles/data";
@@ -445,12 +446,33 @@ Table: Model comparison  (optional caption line)
         </Box>
       )}
 
-      {a.status === "draft" && !a.published_at && (
+      {a.status === "draft" && !a.published_at ? (
         <form action={deleteArticle} className="box-body">
           <input type="hidden" name="lang" value={lang} />
           <input type="hidden" name="id" value={id} />
-          <button className="linkbtn danger">{tr(lang, "Delete this draft article", "حذف هذه المسودة")}</button>
+          <ConfirmButton message={tr(lang, "Are you sure you want to delete this draft article? This cannot be undone.", "هل أنت متأكد أنك تريد حذف هذه المسودة؟ لا يمكن التراجع عن ذلك.")}>
+            {tr(lang, "Delete this draft article", "حذف هذه المسودة")}
+          </ConfirmButton>
         </form>
+      ) : (
+        me.articleRole === "admin" && (
+          <Box title={tr(lang, "Delete permanently", "حذف نهائي")}>
+            <form action={deleteArticle} className="box-body">
+              <input type="hidden" name="lang" value={lang} />
+              <input type="hidden" name="id" value={id} />
+              <p className="muted">
+                {tr(
+                  lang,
+                  "Removes this article in both languages with its sources, FAQs, links and history. Its pages stop working. This cannot be undone.",
+                  "يحذف هذا المقال باللغتين مع المصادر والأسئلة والروابط والسجل. ستتوقف صفحاته عن العمل. لا يمكن التراجع عن ذلك.",
+                )}
+              </p>
+              <ConfirmButton message={tr(lang, "Are you sure you want to delete this article permanently? It will be removed in both languages and cannot be restored.", "هل أنت متأكد أنك تريد حذف هذا المقال نهائياً؟ سيُحذف باللغتين ولا يمكن استرجاعه.")}>
+                {tr(lang, "Delete this article permanently", "حذف هذا المقال نهائياً")}
+              </ConfirmButton>
+            </form>
+          </Box>
+        )
       )}
     </>
   );

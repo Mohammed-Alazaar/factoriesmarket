@@ -25,6 +25,8 @@ const msgs: Record<string, [string, string]> = {
   metricSource: ["Search volume and difficulty need a data source (for example the tool's name). Never enter guessed numbers.", "حجم البحث والصعوبة يحتاجان مصدراً للبيانات. لا تدخل أرقاماً تقديرية."],
   primaryTaken: ["Another article already targets this primary keyword. Pick a different keyword to avoid cannibalization.", "يوجد مقال آخر يستهدف هذه الكلمة الرئيسية. اختر كلمة أخرى لتجنب التنافس بين المقالات."],
   clusterHasArticles: ["Move or delete this topic's articles first.", "انقل مقالات هذا الموضوع أو احذفها أولاً."],
+  needMigration008: ["Run supabase/008_admin_delete_articles.sql in the Supabase SQL Editor first, then try again.", "شغّل الملف supabase/008_admin_delete_articles.sql في محرر SQL في Supabase أولاً، ثم حاول مرة أخرى."],
+  deleteFailed: ["The article could not be deleted. Try again.", "تعذّر حذف المقال. حاول مرة أخرى."],
   deleteDraftOnly: ["Only drafts that were never published can be deleted. Archive it instead.", "يمكن حذف المسودات غير المنشورة فقط. قم بأرشفته بدلاً من ذلك."],
   source: ["A source needs a title and a full http(s) link.", "المصدر يحتاج عنواناً ورابطاً كاملاً."],
   homepage: ["A company homepage cannot prove a model's specifications. Link the exact product page or PDF (or set the type to “Official company page”).", "الصفحة الرئيسية للشركة لا تثبت مواصفات موديل. ضع رابط صفحة المنتج أو ملف PDF تحديداً."],
