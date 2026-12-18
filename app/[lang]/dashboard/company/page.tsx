@@ -10,7 +10,7 @@ import { getCategories, t } from "@/lib/db";
 import { formMessages, getDict, href, tr, type Lang } from "@/lib/i18n";
 import { buyerTypes, businessTypes, employees, incoterms, label, moneyRanges, verification } from "@/lib/labels";
 import { db, requireCompany } from "@/lib/session";
-import { buyerScoreItems, sellerScoreItems } from "@/lib/score";
+import { buyerGate, buyerScoreItems, sellerScoreItems } from "@/lib/score";
 import PendingButton from "@/components/PendingButton";
 
 export const metadata = { title: "Company profile" };
@@ -54,6 +54,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
   const items = acc.company.kind === "buyer" ? buyerScoreItems(row, bp, myInterests.length, prof?.phone) : sellerScoreItems(row);
   const missing = items.filter((i) => !i.ok).map((i) => tr(lang, i.en, i.ar));
   const verified = ["documents", "video_call", "onsite_audit"].includes(c?.verification_level ?? "");
+  const gate = await buyerGate(id, acc.company.kind, acc.userId);
 
   return (
     <>
@@ -63,6 +64,16 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
         more={seller ? <Link href={href(lang, `/suppliers/${id}`)}>{tr(lang, "View public profile", "عرض الملف العام")}</Link> : undefined}
       >
         <div className="box-body">
+          {!gate.ok && (
+            <div className="notebox" role="alert" style={{ borderColor: "#E07B1F" }}>
+              <strong>{tr(lang, "Required before you can use Tawreedy", "مطلوب قبل أن تتمكن من استخدام توريدي")}</strong>
+              <p style={{ margin: "6px 0" }}>{tr(lang, "Complete these items to see suppliers' contact details, send inquiries and post buying requests:", "أكمل هذه البنود لرؤية بيانات تواصل الموردين وإرسال الاستفسارات ونشر طلبات الشراء:")}</p>
+              <ol style={{ margin: 0, paddingInlineStart: 22 }}>
+                {gate.missing.map((m) => <li key={m.en}>{tr(lang, m.en, m.ar)}</li>)}
+              </ol>
+              {!gate.emailConfirmed && <p className="muted" style={{ margin: "6px 0 0" }}>{tr(lang, "We sent a confirmation link to your email when you joined. Check your inbox and spam folder.", "أرسلنا رابط تأكيد إلى بريدك عند التسجيل. تحقق من البريد الوارد ومجلد الرسائل غير المرغوب فيها.")}</p>}
+            </div>
+          )}
           <p className="muted" style={{ marginTop: 0 }}>
             {tr(lang, "Profile complete:", "اكتمال الملف:")} <strong>{c?.completeness_score ?? 0}%</strong>.{" "}
             {tr(lang, "Complete profiles rank higher and get more replies.", "الملفات المكتملة تظهر أعلى وتحصل على ردود أكثر.")}
