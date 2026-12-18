@@ -15,9 +15,12 @@ export type Account = {
 export const getAccount = cache(async (): Promise<Account | null> => {
   if (!supabaseConfigured) return null;
   const sb = await createClient();
-  const { data: auth } = await sb.auth.getUser();
-  const user = auth.user;
-  if (!user) return null;
+  // The proxy has already refreshed the session; getClaims() verifies the token (locally with Supabase's
+  // newer signing keys) instead of asking the Auth server again on every page.
+  const { data: auth } = await sb.auth.getClaims();
+  const claims = auth?.claims;
+  if (!claims?.sub) return null;
+  const user = { id: claims.sub, email: claims.email, user_metadata: claims.user_metadata as Record<string, unknown> | undefined };
   const [{ data: profile }, { data: member }] = await Promise.all([
     sb.from("profiles").select("full_name,role,default_company_id,is_admin").eq("id", user.id).maybeSingle(),
     sb

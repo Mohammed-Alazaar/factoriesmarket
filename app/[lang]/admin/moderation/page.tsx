@@ -6,6 +6,7 @@ import { href, tr, type Lang } from "@/lib/i18n";
 import { label, reportStatus } from "@/lib/labels";
 import { db } from "@/lib/session";
 import { privateUrl } from "@/lib/storage";
+import PendingButton from "@/components/PendingButton";
 
 export const metadata = { title: "Moderation" };
 
@@ -52,8 +53,8 @@ export default async function Moderation({ params }: { params: Promise<{ lang: s
                     <input type="hidden" name="lang" value={lang} />
                     <input type="hidden" name="id" value={v.id} />
                     <input name="note" placeholder={tr(lang, "Note to the company (optional)", "ملاحظة للشركة (اختياري)")} style={{ minWidth: 220 }} />
-                    <button className="btn-sm" name="decision" value="approve">{tr(lang, "Approve", "موافقة")}</button>
-                    <button className="btn-sm danger" name="decision" value="reject">{tr(lang, "Reject", "رفض")}</button>
+                    <PendingButton className="btn-sm" name="decision" value="approve">{tr(lang, "Approve", "موافقة")}</PendingButton>
+                    <PendingButton className="btn-sm danger" name="decision" value="reject">{tr(lang, "Reject", "رفض")}</PendingButton>
                   </form>
                 </li>
               );
@@ -76,9 +77,9 @@ export default async function Moderation({ params }: { params: Promise<{ lang: s
                     <input type="hidden" name="lang" value={lang} />
                     <input type="hidden" name="id" value={r.id} />
                     <input name="resolution" placeholder={tr(lang, "What was done", "الإجراء المتخذ")} style={{ minWidth: 200 }} />
-                    <button className="btn-sm" name="status" value="reviewing">{label(reportStatus, "reviewing", lang)}</button>
-                    <button className="btn-sm" name="status" value="resolved">{label(reportStatus, "resolved", lang)}</button>
-                    <button className="btn-sm" name="status" value="dismissed">{label(reportStatus, "dismissed", lang)}</button>
+                    <PendingButton className="btn-sm" name="status" value="reviewing">{label(reportStatus, "reviewing", lang)}</PendingButton>
+                    <PendingButton className="btn-sm" name="status" value="resolved">{label(reportStatus, "resolved", lang)}</PendingButton>
+                    <PendingButton className="btn-sm" name="status" value="dismissed">{label(reportStatus, "dismissed", lang)}</PendingButton>
                   </form>
                 </li>
               );
@@ -97,8 +98,8 @@ export default async function Moderation({ params }: { params: Promise<{ lang: s
                 <form action={adminReviewAction} className="inline-form" style={{ marginTop: 6 }}>
                   <input type="hidden" name="lang" value={lang} />
                   <input type="hidden" name="id" value={r.id} />
-                  <button className="btn-sm" name="status" value="published">{tr(lang, "Publish", "نشر")}</button>
-                  <button className="btn-sm danger" name="status" value="hidden">{tr(lang, "Hide", "إخفاء")}</button>
+                  <PendingButton className="btn-sm" name="status" value="published">{tr(lang, "Publish", "نشر")}</PendingButton>
+                  <PendingButton className="btn-sm danger" name="status" value="hidden">{tr(lang, "Hide", "إخفاء")}</PendingButton>
                 </form>
               </li>
             ))}

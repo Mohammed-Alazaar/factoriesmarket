@@ -18,7 +18,9 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  // getClaims() refreshes an expired session and checks the token. With Supabase's newer signing keys it
+  // verifies the token locally instead of calling the Auth server, so most page requests skip a network round trip.
+  await supabase.auth.getClaims();
   return response;
 }
 

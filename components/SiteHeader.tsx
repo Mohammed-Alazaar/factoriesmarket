@@ -7,12 +7,17 @@ import { href, tr, type Dict, type Lang } from "@/lib/i18n";
 import { CrateMark } from "./Logo";
 import LangSwitch from "./LangSwitch";
 import SearchBar from "./SearchBar";
+import PendingButton from "@/components/PendingButton";
 
 export default async function SiteHeader({ lang, d }: { lang: Lang; d: Dict }) {
   const base = lang === "en" ? "" : "/ar";
   const acc = await getAccount();
-  const staffRole = acc && process.env.SUPABASE_SERVICE_ROLE_KEY ? await articleRole(acc).catch(() => null) : null;
-  const unread = acc?.company && process.env.SUPABASE_SERVICE_ROLE_KEY ? await unreadMessages(acc.company.id) : 0;
+  const secret = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  // Both lookups at once, not one after the other.
+  const [staffRole, unread] = await Promise.all([
+    acc && secret ? articleRole(acc).catch(() => null) : null,
+    acc?.company && secret ? unreadMessages(acc.company.id) : 0,
+  ]);
   return (
     <>
       <div className="topbar">
@@ -34,7 +39,7 @@ export default async function SiteHeader({ lang, d }: { lang: Lang; d: Dict }) {
               <span className="sep">|</span>
               <form action={signOutAction}>
                 <input type="hidden" name="lang" value={lang} />
-                <button type="submit" className="linkbtn">{d.signOut}</button>
+                <PendingButton type="submit" className="linkbtn">{d.signOut}</PendingButton>
               </form>
             </span>
           ) : (

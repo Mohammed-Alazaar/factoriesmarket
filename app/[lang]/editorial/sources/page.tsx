@@ -4,6 +4,7 @@ import { pickL, sourceTypeLabels, verifyLabels } from "@/lib/articles/data";
 import { fmtDate } from "@/lib/dashdata";
 import { href, tr, type Lang } from "@/lib/i18n";
 import { db } from "@/lib/session";
+import PendingButton from "@/components/PendingButton";
 
 export const metadata = { title: "Research sources" };
 
@@ -28,7 +29,7 @@ export default async function SourcesPage({ params, searchParams }: { params: Pr
         <label>{tr(lang, "Verification", "التحقق")}
           <select name="status" defaultValue={sp.status ?? ""}><option value="">—</option>{Object.entries(verifyLabels).map(([k, v]) => <option key={k} value={k}>{v[lang]}</option>)}</select>
         </label>
-        <button className="btn-sm">{tr(lang, "Filter", "تصفية")}</button>
+        <PendingButton className="btn-sm">{tr(lang, "Filter", "تصفية")}</PendingButton>
       </form>
       {rows.length ? (
         <div className="tablewrap">

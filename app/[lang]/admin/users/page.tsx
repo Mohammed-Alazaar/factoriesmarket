@@ -3,6 +3,7 @@ import Box from "@/components/Box";
 import { fmtDate } from "@/lib/dashdata";
 import { tr, type Lang } from "@/lib/i18n";
 import { db, requireAdmin } from "@/lib/session";
+import PendingButton from "@/components/PendingButton";
 
 export const metadata = { title: "Users" };
 
@@ -44,7 +45,7 @@ export default async function AdminUsers({ params, searchParams }: { params: Pro
                         <input type="hidden" name="lang" value={lang} />
                         <input type="hidden" name="id" value={u.id} />
                         <input type="hidden" name="admin" value={p?.is_admin ? "0" : "1"} />
-                        <button className="btn-sm">{p?.is_admin ? tr(lang, "Remove admin", "إزالة صلاحية المدير") : tr(lang, "Make admin", "تعيين كمدير")}</button>
+                        <PendingButton className="btn-sm">{p?.is_admin ? tr(lang, "Remove admin", "إزالة صلاحية المدير") : tr(lang, "Make admin", "تعيين كمدير")}</PendingButton>
                       </form>
                     )}
                   </td>

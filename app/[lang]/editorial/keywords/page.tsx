@@ -3,6 +3,7 @@ import EditorialNotice from "@/components/EditorialNotice";
 import KeywordTable, { type KeywordRow } from "@/components/KeywordTable";
 import { href, tr, type Lang } from "@/lib/i18n";
 import { db } from "@/lib/session";
+import PendingButton from "@/components/PendingButton";
 
 export const metadata = { title: "Keyword map" };
 
@@ -22,7 +23,7 @@ export default async function KeywordsPage({ params, searchParams }: { params: P
       <form className="filters" method="get">
         <label>{tr(lang, "Language", "اللغة")}<select name="language" defaultValue={sp.language ?? ""}><option value="">—</option><option value="en">English</option><option value="ar">العربية</option></select></label>
         <label>{tr(lang, "Type", "النوع")}<select name="type" defaultValue={sp.type ?? ""}><option value="">—</option>{["primary", "secondary", "synonym", "brand", "model", "technical", "long_tail"].map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
-        <button className="btn-sm">{tr(lang, "Filter", "تصفية")}</button>
+        <PendingButton className="btn-sm">{tr(lang, "Filter", "تصفية")}</PendingButton>
       </form>
       <p className="muted small box-body" style={{ margin: 0 }}>{tr(lang, "Add keywords from each cluster's page. Search volume and difficulty are stored only with their data source.", "تُضاف الكلمات من صفحة كل مجموعة. حجم البحث والصعوبة يُحفظان مع مصدرهما فقط.")}</p>
       <KeywordTable lang={lang} rows={(data ?? []) as KeywordRow[]} titles={titles} back={href("en", "/editorial/keywords")} showCluster />

@@ -2,6 +2,7 @@ import { saveCluster } from "@/app/article-actions";
 import { researchLabels } from "@/lib/articles/data";
 import { getCategoryTree, t } from "@/lib/db";
 import { tr, type Lang } from "@/lib/i18n";
+import PendingButton from "@/components/PendingButton";
 
 export type ClusterRow = {
   id: string;
@@ -69,7 +70,7 @@ export default async function ClusterForm({ lang, c, canPublish }: { lang: Lang;
         </label>
         <label>{tr(lang, "Order", "الترتيب")}<input name="sort_order" type="number" defaultValue={c?.sort_order ?? 0} /></label>
       </div>
-      <div><button className="btn btn-navy">{c ? tr(lang, "Save cluster", "حفظ المجموعة") : tr(lang, "Create cluster", "إنشاء المجموعة")}</button></div>
+      <div><PendingButton className="btn btn-navy">{c ? tr(lang, "Save cluster", "حفظ المجموعة") : tr(lang, "Create cluster", "إنشاء المجموعة")}</PendingButton></div>
     </form>
   );
 }

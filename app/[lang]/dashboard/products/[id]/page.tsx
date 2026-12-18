@@ -7,6 +7,7 @@ import Status from "@/components/Status";
 import { href, tr, type Lang } from "@/lib/i18n";
 import { productStatus } from "@/lib/labels";
 import { db, isUuid, requireSeller } from "@/lib/session";
+import PendingButton from "@/components/PendingButton";
 
 export const metadata = { title: "Product" };
 
@@ -51,7 +52,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
                 <input type="hidden" name="lang" value={lang} />
                 <input type="hidden" name="mediaId" value={m.id} />
                 <input type="hidden" name="productId" value={p.id} />
-                <button className="linkbtn danger" style={{ fontSize: 12 }}>{tr(lang, "Remove", "حذف")}</button>
+                <PendingButton className="linkbtn danger" style={{ fontSize: 12 }}>{tr(lang, "Remove", "حذف")}</PendingButton>
               </form>
             ))}
           </div>
@@ -63,7 +64,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
           <input type="hidden" name="lang" value={lang} />
           <input type="hidden" name="id" value={p.id} />
           <span className="muted">{tr(lang, "This removes the product and its photos. Conversations about it stay.", "سيتم حذف المنتج وصوره. تبقى المحادثات المتعلقة به.")}</span>
-          <button className="btn-sm danger" style={{ borderColor: "#E3B5B5" }}>{tr(lang, "Delete", "حذف")}</button>
+          <PendingButton className="btn-sm danger" style={{ borderColor: "#E3B5B5" }}>{tr(lang, "Delete", "حذف")}</PendingButton>
         </form>
       </Box>
     </>

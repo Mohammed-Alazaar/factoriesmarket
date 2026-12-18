@@ -5,6 +5,7 @@ import { fmtDate } from "@/lib/dashdata";
 import { href, tr, type Lang } from "@/lib/i18n";
 import { companyStatus, label, verification } from "@/lib/labels";
 import { db } from "@/lib/session";
+import PendingButton from "@/components/PendingButton";
 
 export const metadata = { title: "Companies" };
 
@@ -31,7 +32,7 @@ export default async function AdminCompanies({ params, searchParams }: { params:
         <label>{tr(lang, "Type", "النوع")}
           <select name="kind" defaultValue={sp.kind ?? ""}><option value="">—</option><option value="seller">{tr(lang, "Suppliers", "موردون")}</option><option value="buyer">{tr(lang, "Buyers", "مشترون")}</option></select>
         </label>
-        <button className="btn-sm">{tr(lang, "Filter", "تصفية")}</button>
+        <PendingButton className="btn-sm">{tr(lang, "Filter", "تصفية")}</PendingButton>
       </form>
       <div className="tablewrap">
         <table>
@@ -55,7 +56,7 @@ export default async function AdminCompanies({ params, searchParams }: { params:
                     <select name="status" defaultValue={c.status}>{Object.keys(companyStatus).map((k) => <option key={k} value={k}>{label(companyStatus, k, lang)}</option>)}</select>
                     <select name="verification" defaultValue={c.verification_level}>{Object.keys(verification).map((k) => <option key={k} value={k}>{label(verification, k, lang)}</option>)}</select>
                     <select name="kind" defaultValue={c.kind}><option value="seller">seller</option><option value="buyer">buyer</option><option value="both">both</option></select>
-                    <button className="btn-sm">{tr(lang, "Save", "حفظ")}</button>
+                    <PendingButton className="btn-sm">{tr(lang, "Save", "حفظ")}</PendingButton>
                   </form>
                 </td>
               </tr>

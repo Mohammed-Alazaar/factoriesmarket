@@ -9,6 +9,7 @@ import { companyName, fmtDate, productTitle } from "@/lib/dashdata";
 import { getDict, href, tr, type Lang } from "@/lib/i18n";
 import { label, businessTypes } from "@/lib/labels";
 import { db, isUuid, requireCompany } from "@/lib/session";
+import PendingButton from "@/components/PendingButton";
 
 export const metadata = { title: "Conversation" };
 
@@ -118,15 +119,15 @@ export default async function Conversation({ params }: { params: Promise<{ lang:
               <form action={archiveConversationAction}>
                 {hidden}
                 {c.status === "open" ? (
-                  <button className="btn-sm" name="status" value="archived">{tr(lang, "Archive", "أرشفة")}</button>
+                  <PendingButton className="btn-sm" name="status" value="archived">{tr(lang, "Archive", "أرشفة")}</PendingButton>
                 ) : (
-                  <button className="btn-sm" name="status" value="open">{tr(lang, "Move to inbox", "نقل إلى الوارد")}</button>
+                  <PendingButton className="btn-sm" name="status" value="open">{tr(lang, "Move to inbox", "نقل إلى الوارد")}</PendingButton>
                 )}
               </form>
               {c.status !== "blocked" && (
                 <form action={archiveConversationAction}>
                   {hidden}
-                  <button className="linkbtn danger" name="status" value="blocked">{tr(lang, "Block this company", "حظر هذه الشركة")}</button>
+                  <PendingButton className="linkbtn danger" name="status" value="blocked">{tr(lang, "Block this company", "حظر هذه الشركة")}</PendingButton>
                 </form>
               )}
               {other && <ReportButton lang={lang} targetType="company" targetId={other.id} />}

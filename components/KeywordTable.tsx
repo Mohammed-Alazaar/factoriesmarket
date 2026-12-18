@@ -3,6 +3,7 @@ import { deleteKeyword } from "@/app/article-actions";
 import { kwTypeLabels } from "@/components/KeywordForm";
 import { intentLabels, pickL } from "@/lib/articles/data";
 import { href, tr, type Lang } from "@/lib/i18n";
+import PendingButton from "@/components/PendingButton";
 
 export type KeywordRow = {
   id: string;
@@ -63,7 +64,7 @@ export default function KeywordTable({ lang, rows, titles, back, showCluster = f
                     <input type="hidden" name="lang" value={lang} />
                     <input type="hidden" name="id" value={r.id} />
                     <input type="hidden" name="back" value={back} />
-                    <button className="linkbtn danger">{tr(lang, "Remove", "حذف")}</button>
+                    <PendingButton className="linkbtn danger">{tr(lang, "Remove", "حذف")}</PendingButton>
                   </form>
                 </td>
               </tr>

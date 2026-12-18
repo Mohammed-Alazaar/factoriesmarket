@@ -6,6 +6,7 @@ import { TrackLink } from "@/components/Track";
 import { listProducts, listRfqs, listSuppliers, t } from "@/lib/db";
 import { getDict, href, tr, type Lang } from "@/lib/i18n";
 import { alternates, jsonLd, siteUrl } from "@/lib/site";
+import PendingButton from "@/components/PendingButton";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return { alternates: alternates((await params).lang as Lang, "/") };
@@ -67,7 +68,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
                 {d.quantity}
                 <input type="number" name="quantity" min="1" />
               </label>
-              <button type="submit" className="btn btn-orange">{d.submitRequest}</button>
+              <PendingButton type="submit" className="btn btn-orange">{d.submitRequest}</PendingButton>
             </form>
           </div>
         </div>
