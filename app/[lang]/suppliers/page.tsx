@@ -3,7 +3,8 @@ import { pageMeta } from "@/lib/site";
 import Box from "@/components/Box";
 import CategoryList from "@/components/CategoryList";
 import Filters from "@/components/Filters";
-import { listSuppliers, t } from "@/lib/db";
+import Pager from "@/components/Pager";
+import { listSuppliers, PAGE_SIZE, pageOf, t } from "@/lib/db";
 import { getAccount } from "@/lib/account";
 import { track } from "@/lib/analytics/server";
 import { logSearch } from "@/lib/events";
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return pageMeta(lang, "/suppliers", getDict(lang).manufacturerDirectory, tr(lang, "Directory of manufacturers, exporters and suppliers from around the world that supply the Middle East. Filter by country, sector and verification.", "دليل المصانع والمصدّرين والموردين من حول العالم الذين يوردون إلى الشرق الأوسط. ابحث حسب الدولة والقطاع والتوثيق."));
 }
 
-type SP = { q?: string; category?: string; country?: string; type?: string; verified?: string };
+type SP = { q?: string; category?: string; country?: string; type?: string; verified?: string; page?: string };
 
 export default async function SuppliersPage({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<SP> }) {
   const lang = (await params).lang as Lang;
@@ -23,7 +24,10 @@ export default async function SuppliersPage({ params, searchParams }: { params: 
   const { q = "" } = sp;
   const d = getDict(lang);
   const needle = q.trim();
-  const list = await listSuppliers({ q, category: sp.category || undefined, country: sp.country || undefined, businessType: sp.type || undefined, verified: sp.verified === "1" });
+  const page = pageOf(sp.page);
+  const rows = await listSuppliers({ q, category: sp.category || undefined, country: sp.country || undefined, businessType: sp.type || undefined, verified: sp.verified === "1", offset: (page - 1) * PAGE_SIZE, limit: PAGE_SIZE + 1 });
+  const hasNext = rows.length > PAGE_SIZE;
+  const list = rows.slice(0, PAGE_SIZE);
   if (needle) {
     const acc = await getAccount();
     await track("search_performed", { search_type: "suppliers", query_raw: needle, result_count: list.length, is_zero_result: list.length === 0, locale: lang }, acc?.userId);
@@ -39,7 +43,7 @@ export default async function SuppliersPage({ params, searchParams }: { params: 
         <Box title={d.allCategories} style={{ flex: "0 1 228px" }} className="sidecats">
           <CategoryList lang={lang} active={sp.category} base="/suppliers" />
         </Box>
-        <Box as="h1" title={d.manufacturerDirectory} more={<span className="muted">{list.length} {d.results}</span>} style={{ flex: "999 1 600px", minWidth: 0 }}>
+        <Box as="h1" title={d.manufacturerDirectory} more={<span className="muted">{hasNext || page > 1 ? tr(lang, `Page ${page}`, `صفحة ${page}`) : `${list.length} ${d.results}`}</span>} style={{ flex: "999 1 600px", minWidth: 0 }}>
           <Filters lang={lang} action={href(lang, "/suppliers")} values={sp} />
           {needle && (
             <p className="muted" style={{ margin: 0, padding: "10px 12px", borderBottom: "1px solid #EEE" }}>
@@ -84,6 +88,7 @@ export default async function SuppliersPage({ params, searchParams }: { params: 
           ) : (
             <p className="empty">{tr(lang, "No suppliers match these filters.", "لا يوجد موردون يطابقون هذه الخيارات.")}</p>
           )}
+          <Pager lang={lang} base={href(lang, "/suppliers")} params={sp} page={page} hasNext={hasNext} />
         </Box>
       </div>
     </>

@@ -46,7 +46,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
     media = [...(data?.product_media ?? [])].sort((a, b) => a.position - b.position);
     logEvent("product_viewed", { companyId: s?.id, userId: acc?.userId, properties: { product_id: id, locale: lang } });
   }
-  const more = s ? (await listProducts({ limit: 60 })).filter((x) => x.supplier?.id === s.id && x.id !== p.id).slice(0, 6) : [];
+  const more = s ? await listProducts({ companyId: s.id, excludeId: p.id, limit: 6 }) : [];
   const unitName = (u: string | null) => (u && units[u] ? units[u][lang] : u ?? "");
   const customLabels: Record<string, [string, string]> = {
     logo: ["Custom logo", "شعار مخصص"],
