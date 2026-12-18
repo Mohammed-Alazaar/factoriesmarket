@@ -65,3 +65,8 @@ creates the cluster (or reuses it), the article as a draft, both translations (M
 Rows inserted this way have `content_markdown` but no parsed `content`; the site parses the Markdown on
 the fly (`blocksOf`), and the claim table is rebuilt on every workflow step. A human still verifies the
 sources and approves before it can be published.
+
+
+## Deleting articles
+
+Writers and reviewers can delete only drafts that were never published; everything else is archived. Admins can delete any article permanently (published or archived too) from the bottom of the article editor, after an "are you sure?" prompt. This needs `supabase/008_admin_delete_articles.sql`. In the SQL Editor an admin can also run `select admin_delete_article('<article id>');`.

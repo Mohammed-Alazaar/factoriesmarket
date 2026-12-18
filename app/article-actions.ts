@@ -213,7 +213,16 @@ export async function deleteArticle(f: FormData) {
   const id = str(f, "id");
   const { data: a } = await db().from("blog_articles").select("cluster_id,status,published_at,author_id").eq("id", id).maybeSingle();
   if (!a) go(lang, "/editorial");
-  if (a.status !== "draft" || a.published_at) go(lang, `/editorial/articles/${id}`, { err: "deleteDraftOnly" });
+  const neverPublished = a.status === "draft" && !a.published_at;
+  if (me.articleRole === "admin" && !neverPublished) {
+    // Admins may delete any article permanently (the button asks them to confirm first).
+    const { error } = await db().rpc("admin_delete_article", { a_id: id });
+    if (error) go(lang, `/editorial/articles/${id}`, { err: error.code === "PGRST202" ? "needMigration008" : "deleteFailed" });
+    await audit(me.userId, "delete_article_permanently", "blog_article", id);
+    done();
+    go(lang, `/editorial/clusters/${a.cluster_id}`, { ok: "deleted" });
+  }
+  if (!neverPublished) go(lang, `/editorial/articles/${id}`, { err: "deleteDraftOnly" });
   if (!canReview(me.articleRole) && a.author_id !== me.userId) go(lang, `/editorial/articles/${id}`, { err: "forbidden" });
   const { error } = await db().from("blog_articles").delete().eq("id", id);
   if (error) go(lang, `/editorial/articles/${id}`, { err: "deleteDraftOnly" });
