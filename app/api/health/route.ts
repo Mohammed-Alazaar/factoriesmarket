@@ -9,7 +9,9 @@ export async function GET() {
   const sb = await createClient();
   const out: Record<string, unknown> = { configured: true };
   for (const table of ["countries", "categories", "products", "companies", "rfqs"]) {
-    const { data, error, status } = await sb.from(table).select("*").limit(50);
+    // Only the id: companies' contact columns are not readable with the public key (migration 010).
+    const key = table === "countries" ? "code" : "id";
+    const { data, error, status } = await sb.from(table).select(key).limit(50);
     out[table] = error ? { status, error: error.message, code: error.code, hint: error.hint } : { status, rows: data?.length ?? 0 };
   }
   return NextResponse.json(out);
