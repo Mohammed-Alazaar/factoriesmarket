@@ -55,3 +55,13 @@ The editor uses Markdown, turned into structured blocks on the server; no HTML i
 
 - `npm test` — content parser, citation→claim extraction, safe links and the publishing checklist.
 - `supabase/tests/007_articles_rls.sql` — run on a test database: proves the public role can't see drafts, scheduled-in-future articles, notes, keywords or revisions, and that published articles can't be deleted.
+
+## Adding an article with SQL (AI-written)
+
+`docs/AI_ARTICLE_SQL_PROMPT.md` is a prompt for any AI model. It returns one `do $$ … $$` script that
+creates the cluster (or reuses it), the article as a draft, both translations (Markdown only), sources
+(unverified), FAQs, internal links and keywords. Paste it into the Supabase SQL Editor and run it.
+
+Rows inserted this way have `content_markdown` but no parsed `content`; the site parses the Markdown on
+the fly (`blocksOf`), and the claim table is rebuilt on every workflow step. A human still verifies the
+sources and approves before it can be published.

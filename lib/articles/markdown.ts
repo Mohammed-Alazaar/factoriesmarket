@@ -292,3 +292,13 @@ export function autoExcerpt(blocks: Block[], max = 220): string {
 }
 
 export const headingsOf = (blocks: Block[]) => blocks.filter((b): b is Extract<Block, { type: "heading" }> => b.type === "heading" && b.level === 2);
+
+/**
+ * The blocks to render for a translation. Articles saved in the desk store parsed blocks in `content`;
+ * articles inserted straight into the database (for example by SQL) may only have `content_markdown`,
+ * so those are parsed on the fly.
+ */
+export function blocksOf(t: { content?: unknown; content_markdown?: string | null }): Block[] {
+  if (Array.isArray(t.content) && t.content.length) return t.content as Block[];
+  return t.content_markdown ? parseMarkdown(t.content_markdown) : [];
+}

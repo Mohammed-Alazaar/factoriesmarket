@@ -112,3 +112,11 @@ test("publishing is blocked by missing translation, unverified source, missing c
   assert.ok(keys({ ...base(), translations: [{ ...good("en"), cover_image_path: "a.jpg" }, good("ar")] }).includes("en-alt"));
   assert.ok(!keys({ ...base(), reviewed: false }).length || checkArticle({ ...base(), reviewed: false }, { forPublish: false }).every((c) => c.key !== "review"));
 });
+
+test("blocksOf falls back to markdown for SQL-inserted articles", async () => {
+  const { blocksOf } = await import("../lib/articles/markdown");
+  assert.equal(blocksOf({ content: null, content_markdown: "## Hi\n\nText [^1]" })[0].type, "heading");
+  assert.equal(blocksOf({ content: [], content_markdown: "" }).length, 0);
+  const saved = [{ type: "paragraph", inlines: [] }];
+  assert.equal(blocksOf({ content: saved, content_markdown: "## other" }), saved);
+});
