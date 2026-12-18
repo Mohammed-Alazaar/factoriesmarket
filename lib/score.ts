@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createAdminClient } from "./supabase/server";
 
 type Row = Record<string, unknown>;
@@ -37,17 +38,44 @@ export function buyerScoreItems(c: Row, bp: Row | null, interestCount: number, u
 
 export const total = (items: Item[]) => Math.min(100, items.filter((i) => i.ok).reduce((s, i) => s + i.points, 0));
 
-/** Can this company contact suppliers and post buying requests? Returns the missing required fields. */
-export async function buyerGate(companyId: string, kind: string, userId: string): Promise<{ ok: boolean; missing: { en: string; ar: string }[] }> {
-  if (kind !== "buyer" && kind !== "both") return { ok: true, missing: [] };
+export type GateItem = { en: string; ar: string };
+export type Gate = { ok: boolean; missing: GateItem[]; emailConfirmed: boolean };
+
+/** Required items for a supplier: what a buyer needs to know who they are dealing with. */
+export function sellerRequiredItems(c: Row, mainCategoryCount: number, userPhone?: string | null): (GateItem & { ok: boolean })[] {
+  return [
+    { ok: Boolean(c.country_code), en: "Country", ar: "الدولة" },
+    { ok: Boolean(c.business_type), en: "Business type", ar: "نوع النشاط" },
+    { ok: Boolean(c.phone || userPhone), en: "Phone / WhatsApp", ar: "الهاتف / واتساب" },
+    { ok: mainCategoryCount > 0, en: "Main categories you sell", ar: "الفئات الرئيسية التي تبيعها" },
+  ];
+}
+
+const confirmItem: GateItem = { en: "Confirm your email address", ar: "تأكيد بريدك الإلكتروني" };
+
+/**
+ * The required profile every member completes before they can see suppliers' contact details,
+ * contact suppliers or post buying requests: a confirmed email plus the required company items
+ * (buyer type, country, phone and categories for buyers; country, business type, phone and main
+ * categories for suppliers). Returns what is still missing.
+ */
+export const buyerGate = cache(async (companyId: string, kind: string, userId: string): Promise<Gate> => {
   const sb = createAdminClient();
-  const [{ data: c }, { data: bp }, { count }, { data: prof }] = await Promise.all([
-    sb.from("companies").select("country_code,phone,city,website").eq("id", companyId).single(),
+  const buyer = kind === "buyer" || kind === "both";
+  const [{ data: c }, { data: bp }, { count: interests }, { count: mainCats }, { data: prof }, { data: auth }] = await Promise.all([
+    sb.from("companies").select("country_code,phone,city,website,business_type").eq("id", companyId).single(),
     sb.from("buyer_profiles").select("buyer_type,annual_volume,typical_order").eq("company_id", companyId).maybeSingle(),
     sb.from("buyer_interests").select("category_id", { count: "exact", head: true }).eq("company_id", companyId),
-    sb.from("profiles").select("phone").eq("id", userId).maybeSingle(),
+    sb.from("seller_categories").select("category_id", { count: "exact", head: true }).eq("company_id", companyId),
+    sb.from("profiles").select("phone,is_admin").eq("id", userId).maybeSingle(),
+    sb.auth.admin.getUserById(userId),
   ]);
-  const items = buyerScoreItems(c ?? {}, bp, count ?? 0, prof?.phone);
-  const missing = items.filter((i) => i.required && !i.ok).map(({ en, ar }) => ({ en, ar }));
-  return { ok: missing.length === 0, missing };
-}
+  if (prof?.is_admin) return { ok: true, missing: [], emailConfirmed: true };
+  const emailConfirmed = Boolean(auth?.user?.email_confirmed_at);
+  const items = buyer
+    ? buyerScoreItems(c ?? {}, bp, interests ?? 0, prof?.phone).filter((i) => i.required)
+    : sellerRequiredItems(c ?? {}, mainCats ?? 0, prof?.phone);
+  const missing = items.filter((i) => !i.ok).map(({ en, ar }) => ({ en, ar }));
+  if (!emailConfirmed) missing.unshift(confirmItem);
+  return { ok: missing.length === 0, missing, emailConfirmed };
+});

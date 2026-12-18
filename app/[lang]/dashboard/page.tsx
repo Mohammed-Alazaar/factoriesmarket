@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { buyerGate } from "@/lib/score";
 import { createCompanyAction, markNotificationsReadAction } from "@/app/dash-actions";
 import ActionForm, { Submit } from "@/components/ActionForm";
 import Box from "@/components/Box";
@@ -37,6 +39,11 @@ export default async function Overview({ params }: { params: Promise<{ lang: str
   const acc = await requireAccount(lang, "/dashboard");
   const c = acc.company;
   const sb = db();
+  // The required profile comes first: new members are sent to it until the required items are filled in.
+  if (c) {
+    const gate = await buyerGate(c.id, c.kind, acc.userId);
+    if (gate.missing.some((m) => !m.en.startsWith("Confirm"))) redirect(`${href(lang, "/dashboard/company")}?next=${encodeURIComponent(href(lang, "/dashboard"))}`);
+  }
 
   if (!c) {
     return (

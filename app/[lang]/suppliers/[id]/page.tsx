@@ -14,7 +14,9 @@ import { jsonLd, localPath, pageMeta, siteUrl } from "@/lib/site";
 import { logEvent } from "@/lib/events";
 import { getDict, href, tr, type Lang } from "@/lib/i18n";
 import { employees, label, moneyRanges } from "@/lib/labels";
-import { createClient } from "@/lib/supabase/server";
+import GateNotice from "@/components/GateNotice";
+import { buyerGate } from "@/lib/score";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string; id: string }> }) {
   const { lang, id } = await params;
@@ -44,15 +46,24 @@ export default async function SupplierPage({ params }: { params: Promise<{ lang:
   // Extra profile details for real companies.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let extra: any = null;
+  let gate: Awaited<ReturnType<typeof buyerGate>> | null = null;
+  let contact: { website: string | null; phone: string | null; address: string | null } | null = null;
   {
     const sb = await createClient();
     const [c, cap, certs, markets, reviews] = await Promise.all([
-      sb.from("companies").select("website,phone,cover_url,revenue_range,export_share_pct,languages,video_url,verification_level").eq("id", id).maybeSingle(),
+      sb.from("companies").select("cover_url,revenue_range,export_share_pct,languages,video_url,verification_level").eq("id", id).maybeSingle(),
       sb.from("seller_capabilities").select("*").eq("company_id", id).maybeSingle(),
       sb.from("company_certifications").select("cert_type,issuer,verified").eq("company_id", id),
       sb.from("company_markets").select("country:countries(name_en,name_ar)").eq("company_id", id).eq("kind", "current_export"),
       sb.from("reviews").select("quality,communication,delivery,accuracy,body,seller_reply,created_at").eq("seller_company_id", id).eq("status", "published").order("created_at", { ascending: false }).limit(20),
     ]);
+    // Contact details are read with the secret key, and only for members who completed the required profile.
+    gate = acc?.company ? await buyerGate(acc.company.id, acc.company.kind, acc.userId) : null;
+    const own = acc?.company?.id === id;
+    if (own || acc?.isAdmin || gate?.ok) {
+      const { data: ct } = await createAdminClient().from("companies").select("website,phone,address").eq("id", id).maybeSingle();
+      contact = ct;
+    }
     extra = { c: c.data, cap: cap.data, certs: certs.data ?? [], markets: markets.data ?? [], reviews: reviews.data ?? [] };
     logEvent("company_profile_viewed", { companyId: id, userId: acc?.userId, properties: { locale: lang } });
   }
@@ -124,10 +135,11 @@ export default async function SupplierPage({ params }: { params: Promise<{ lang:
                 {extra?.c?.export_share_pct !== null && extra?.c?.export_share_pct !== undefined && (<><dt>{tr(lang, "Export share", "نسبة التصدير")}</dt><dd>{extra.c.export_share_pct}%</dd></>)}
                 {extra?.markets?.length > 0 && (<><dt>{tr(lang, "Main markets", "الأسواق الرئيسية")}</dt><dd>{extra.markets.map((m: { country: { name_en: string; name_ar: string } }) => (lang === "ar" ? m.country?.name_ar : m.country?.name_en)).join(", ")}</dd></>)}
                 {extra?.c?.languages?.length > 0 && (<><dt>{tr(lang, "Languages", "اللغات")}</dt><dd>{extra.c.languages.join(", ").toUpperCase()}</dd></>)}
-                {acc && extra?.c?.website && (<><dt>{tr(lang, "Website", "الموقع")}</dt><dd dir="ltr"><a href={extra.c.website.startsWith("http") ? extra.c.website : `https://${extra.c.website}`} rel="nofollow noopener" target="_blank">{extra.c.website}</a></dd></>)}
-                {acc && extra?.c?.phone && (<><dt>{tr(lang, "Phone", "الهاتف")}</dt><dd dir="ltr">{extra.c.phone}</dd></>)}
+                {contact?.website && (<><dt>{tr(lang, "Website", "الموقع")}</dt><dd dir="ltr"><a href={contact.website.startsWith("http") ? contact.website : `https://${contact.website}`} rel="nofollow noopener" target="_blank">{contact.website}</a></dd></>)}
+                {contact?.phone && (<><dt>{tr(lang, "Phone", "الهاتف")}</dt><dd dir="ltr">{contact.phone}</dd></>)}
+                {contact?.address && (<><dt>{tr(lang, "Address", "العنوان")}</dt><dd>{contact.address}</dd></>)}
               </dl>
-              {!acc && <p className="muted" style={{ margin: 0 }}>{tr(lang, "Sign in to see the website and phone number.", "سجّل الدخول لرؤية الموقع ورقم الهاتف.")}</p>}
+              {!contact && <GateNotice lang={lang} signedIn={Boolean(acc)} gate={gate ?? (acc ? { ok: false, emailConfirmed: true, missing: [{ en: "Company profile", ar: "ملف الشركة" }] } : null)} back={back} what="details" />}
             </div>
           </Box>
           {cap && (
