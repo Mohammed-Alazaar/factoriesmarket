@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { smallImage } from "@/lib/images";
 import { notFound } from "next/navigation";
 import {
   articleWorkflow,
@@ -207,7 +208,7 @@ export default async function ArticleEditor({ params, searchParams }: { params: 
             {t?.cover_image_path && (
               <div className="inline-form">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={mediaUrl(t.cover_image_path) ?? ""} alt="" style={{ height: 70, border: "1px solid #DDD" }} />
+                <img src={smallImage(mediaUrl(t.cover_image_path) ?? "")} alt="" style={{ height: 70, border: "1px solid #DDD" }} />
                 <label className="checks"><input type="checkbox" name="remove_cover" value="1" /> {tr(lang, "Remove cover", "إزالة الغلاف")}</label>
               </div>
             )}

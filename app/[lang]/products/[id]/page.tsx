@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { smallImage } from "@/lib/images";
 import { notFound } from "next/navigation";
 import Box from "@/components/Box";
 import ContactForm from "@/components/ContactForm";
@@ -92,7 +93,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
                   {media.length > 1 && (
                     <div className="gallery" style={{ marginTop: 8 }}>
                       {media.slice(1).map((m) => (
-                        <a key={m.url} href={m.url} target="_blank" rel="noopener"><img src={m.url} alt={t(p.name, lang)} loading="lazy" /></a>
+                        <a key={m.url} href={m.url} target="_blank" rel="noopener"><img src={smallImage(m.url)} alt={t(p.name, lang)} loading="lazy" /></a>
                       ))}
                     </div>
                   )}

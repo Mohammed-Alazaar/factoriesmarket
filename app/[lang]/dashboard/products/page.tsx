@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { smallImage } from "@/lib/images";
 import { setProductStatusAction } from "@/app/dash-actions";
 import Box from "@/components/Box";
 import Status from "@/components/Status";
@@ -40,7 +41,7 @@ export default async function MyProducts({ params }: { params: Promise<{ lang: s
                 const img = [...(p.product_media ?? [])].sort((a, b) => a.position - b.position)[0]?.url;
                 return (
                   <tr key={p.id}>
-                    <td>{img ? <img src={img} alt="" className="logo-sm" /> : <div className="logo-sm" />}</td>
+                    <td>{img ? <img src={smallImage(img)} alt="" className="logo-sm" /> : <div className="logo-sm" />}</td>
                     <td>
                       <Link href={href(lang, `/dashboard/products/${p.id}`)} style={{ fontWeight: "bold" }}>{productTitle(p, lang) || "—"}</Link>
                       <div className="muted">{lang === "ar" ? p.category?.name_ar : p.category?.name_en}</div>

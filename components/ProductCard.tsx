@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { t, type ProductVM } from "@/lib/db";
+import { smallImage } from "@/lib/images";
 import { href, type Dict, type Lang } from "@/lib/i18n";
 import { CrateMark } from "./Logo";
 
 export function ProductThumb({ src, alt = "" }: { src?: string | null; alt?: string }) {
-  if (src) return <img src={src} alt={alt} className="thumbimg" loading="lazy" />;
+  if (src) return <img src={smallImage(src)} alt={alt} className="thumbimg" loading="lazy" />;
   return (
     <div className="thumb" aria-hidden="true">
       <span style={{ opacity: 0.25 }}>

@@ -24,7 +24,7 @@ import {
   requireSeller,
   str,
 } from "@/lib/session";
-import { uploadImage, uploadPrivate } from "@/lib/storage";
+import { removeImages, uploadImage, uploadPrivate } from "@/lib/storage";
 import { buyerGate, buyerScoreItems, sellerScoreItems, total } from "@/lib/score";
 import { emailAdmins } from "@/lib/email";
 
@@ -137,7 +137,12 @@ export async function saveProductAction(_: FormState, f: FormData): Promise<Form
     let pos = count ?? 0;
     for (const file of files) {
       const url = await uploadImage(file, `products/${acc.company.id}`);
-      if (url) await sb.from("product_media").insert({ product_id: productId, url, type: "image", position: pos++, alt_en: titleEn || titleAr || null, alt_ar: titleAr || titleEn || null });
+      if (!url) continue;
+      const { error } = await sb.from("product_media").insert({ product_id: productId, url, type: "image", position: pos++, alt_en: titleEn || titleAr || null, alt_ar: titleAr || titleEn || null });
+      if (error) {
+        removeImages([url], `products/${acc.company.id}`);
+        throw new Error(error.message);
+      }
     }
     // Keep image descriptions (alt text, used by search engines) in step with the product name.
     await sb.from("product_media").update({ alt_en: titleEn || titleAr || null, alt_ar: titleAr || titleEn || null }).eq("product_id", productId);
@@ -173,7 +178,9 @@ export async function deleteProductAction(f: FormData) {
   const acc = await requireSeller(lang, "/dashboard/products");
   const id = str(f, "id");
   if (!(await ownsProduct(acc.company.id, id))) return;
-  await db().from("products").delete().eq("id", id);
+  const { data: media } = await db().from("product_media").select("url").eq("product_id", id);
+  const { error } = await db().from("products").delete().eq("id", id);
+  if (!error) removeImages((media ?? []).map((m) => m.url), `products/${acc.company.id}`);
   refresh();
   redirect(href(lang, "/dashboard/products"));
 }
@@ -184,7 +191,8 @@ export async function deleteProductImageAction(f: FormData) {
   const id = str(f, "mediaId");
   const productId = str(f, "productId");
   if (!isUuid(id) || !(await ownsProduct(acc.company.id, productId))) return;
-  await db().from("product_media").delete().eq("id", id).eq("product_id", productId);
+  const { data: gone } = await db().from("product_media").delete().eq("id", id).eq("product_id", productId).select("url");
+  removeImages((gone ?? []).map((m) => m.url), `products/${acc.company.id}`);
   refresh();
 }
 
@@ -621,7 +629,12 @@ export async function saveCompanyAction(_: FormState, f: FormData): Promise<Form
   } catch (e) {
     return { error: imageError(e, lang) };
   }
+  const { data: before } = await sb.from("companies").select("logo_url,cover_url").eq("id", acc.company.id).maybeSingle();
   const { error } = await sb.from("companies").update(patch).eq("id", acc.company.id);
+  // The replaced logo and cover are no longer needed; when the save failed, the new ones are not.
+  for (const [column, folder] of [["logo_url", "logos"], ["cover_url", "covers"]] as const) {
+    if (patch[column]) removeImages([error ? (patch[column] as string) : before?.[column]], `${folder}/${acc.company.id}`);
+  }
   if (error) return { error: error.message };
 
   if (isSellerKind(acc.company.kind)) {

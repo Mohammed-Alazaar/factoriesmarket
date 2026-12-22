@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { smallImage } from "@/lib/images";
 import { notFound } from "next/navigation";
 import Box from "@/components/Box";
 import ContactForm from "@/components/ContactForm";
@@ -98,7 +99,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ lang:
       <section className="box">
         <div className="box-body detail" style={{ alignItems: "center" }}>
           {s.logo ? (
-            <img src={s.logo} alt={`${t(s.name, lang)} logo`} style={{ width: 96, height: 96, objectFit: "contain", border: "1px solid #DDD" }} />
+            <img src={smallImage(s.logo)} alt={`${t(s.name, lang)} logo`} style={{ width: 96, height: 96, objectFit: "contain", border: "1px solid #DDD" }} />
           ) : (
             <div style={{ width: 96, height: 96, border: "1px solid #DDD", display: "flex", alignItems: "center", justifyContent: "center", opacity: 0.5 }} aria-hidden="true">
               <CrateMark size={56} />

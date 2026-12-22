@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { smallImage } from "@/lib/images";
 import { notFound } from "next/navigation";
 import { deleteProductAction, deleteProductImageAction } from "@/app/dash-actions";
 import Box from "@/components/Box";
@@ -48,7 +49,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
           <div className="box-body gallery" style={{ borderBottom: "1px solid #EEE" }}>
             {media.map((m) => (
               <form key={m.id} action={deleteProductImageAction}>
-                <img src={m.url} alt="" />
+                <img src={smallImage(m.url)} alt="" />
                 <input type="hidden" name="lang" value={lang} />
                 <input type="hidden" name="mediaId" value={m.id} />
                 <input type="hidden" name="productId" value={p.id} />
