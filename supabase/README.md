@@ -22,10 +22,11 @@ Keys live in Vercel environment variables (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUB
 
 ## Email
 
-Notification emails (new inquiry, new message, new quote, matching buying request, accepted quote, orders, verification result) and admin alerts are sent with [Mailjet](https://www.mailjet.com). Add in Vercel:
+Notification emails (new inquiry, new message, new quote, matching buying request, accepted quote, orders, verification result) and admin alerts are sent from our own mailbox over SMTP, or with [Mailjet](https://www.mailjet.com). Add in Vercel:
 
-- `MAILJET_API_KEY` and `MAILJET_SECRET_KEY` — from Mailjet, after verifying the tawreedy.com domain there (DNS records at Hostinger).
-- `EMAIL_FROM` — for example `Tawreedy <notifications@tawreedy.com>`.
+- `SMTP_HOST`, `SMTP_PORT` (465 or 587), `SMTP_USER` and `SMTP_PASSWORD` — the mailbox details from the mail hosting. Used when they are set.
+- Or `MAILJET_API_KEY` and `MAILJET_SECRET_KEY` — from Mailjet, after verifying the tawreedy.com domain there (DNS records at Hostinger).
+- `EMAIL_FROM` — for example `Tawreedy <noreply@tawreedy.com>`. With SMTP it must be the mailbox's own address.
 - `ADMIN_EMAILS` — optional, comma separated; otherwise every admin account gets the admin alerts.
 
-Without the Mailjet keys the site still works and only shows notifications in the dashboard. Password reset and sign-up confirmation emails are sent by Supabase Auth itself; set Mailjet as custom SMTP in Supabase → Authentication → Emails.
+Without these the site still works and only shows notifications in the dashboard. Password reset and sign-up confirmation emails are sent by Supabase Auth itself; set the same mailbox (or Mailjet) as custom SMTP in Supabase → Authentication → Emails.
