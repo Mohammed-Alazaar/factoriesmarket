@@ -10,6 +10,9 @@ Run in the Supabase SQL Editor, in order:
 6. `006_seller_categories.sql` — suppliers' main categories, so buying requests reach new suppliers before they list products. Safe to run again.
 7. `007_articles.sql` — the bilingual SEO Articles system (clusters, translations, sources, FAQs, keywords, revisions), its security rules and the `blog-media` bucket. Safe to run again. See `docs/ARTICLES.md`.
 8. `008_admin_delete_articles.sql` — lets admins delete any article permanently (published or archived too) from the editorial desk. Safe to run again.
+9. `009_listing_indexes.sql` — indexes for the public lists. Safe to run again.
+10. `010_hide_company_contacts.sql` — keeps companies' contact details on the server. Safe to run again.
+11. `011_write_permissions.sql` — members read through the API; every change goes through the site's server. Safe to run again.
 
 Storage buckets (`media` public, `private-docs` private) are created by the site the first time someone uploads a photo or document.
 
@@ -19,10 +22,10 @@ Keys live in Vercel environment variables (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUB
 
 ## Email
 
-Notification emails (new inquiry, new message, new quote, matching buying request, accepted quote, orders, verification result) and admin alerts are sent with [Resend](https://resend.com). Add in Vercel:
+Notification emails (new inquiry, new message, new quote, matching buying request, accepted quote, orders, verification result) and admin alerts are sent with [Mailjet](https://www.mailjet.com). Add in Vercel:
 
-- `RESEND_API_KEY` — from Resend, after verifying the tawreedy.com domain there (DNS records at Hostinger).
+- `MAILJET_API_KEY` and `MAILJET_SECRET_KEY` — from Mailjet, after verifying the tawreedy.com domain there (DNS records at Hostinger).
 - `EMAIL_FROM` — for example `Tawreedy <notifications@tawreedy.com>`.
 - `ADMIN_EMAILS` — optional, comma separated; otherwise every admin account gets the admin alerts.
 
-Without `RESEND_API_KEY` the site still works and only shows notifications in the dashboard. Password reset and sign-up confirmation emails are sent by Supabase Auth itself; for higher volume set Resend as custom SMTP in Supabase → Authentication → Emails.
+Without the Mailjet keys the site still works and only shows notifications in the dashboard. Password reset and sign-up confirmation emails are sent by Supabase Auth itself; set Mailjet as custom SMTP in Supabase → Authentication → Emails.

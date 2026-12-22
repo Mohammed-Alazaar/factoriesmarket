@@ -1,5 +1,6 @@
 import { saveProductAction } from "@/app/dash-actions";
 import ActionForm, { Submit } from "@/components/ActionForm";
+import ImageInput from "@/components/ImageInput";
 import UnitSelect from "@/components/UnitSelect";
 import CategoryOptions from "@/components/CategoryOptions";
 import { formMessages, getDict, tr, type Lang } from "@/lib/i18n";
@@ -69,8 +70,8 @@ export default async function ProductForm({ lang, product, categorySlug }: { lan
       </fieldset>
       <fieldset>
         <legend>{tr(lang, "Photos", "الصور")}</legend>
-        <label>{tr(lang, "Add photos (JPG, PNG or WebP, up to 3 MB each, up to 6 at a time)", "أضف صوراً (JPG أو PNG أو WebP، حتى 3 ميغابايت لكل صورة، حتى 6 صور في المرة)")}
-          <input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple />
+        <label>{tr(lang, "Add photos (JPG, PNG or WebP, up to 6 at a time). Large photos are made smaller automatically.", "أضف صوراً (JPG أو PNG أو WebP، حتى 6 صور في المرة). يتم تصغير الصور الكبيرة تلقائياً.")}
+          <ImageInput lang={lang} name="images" max={6} />
         </label>
       </fieldset>
       <label>{tr(lang, "Visibility", "الظهور")}

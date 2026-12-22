@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 // English lives at the root URLs ("/", "/products"), Arabic under "/ar".
 // Internally every page is app/[lang]/..., so root URLs are rewritten to /en.
-const sections = ["categories", "products", "suppliers", "buying-requests", "post-request", "join", "sign-in", "forgot-password", "reset-password", "about", "privacy", "terms", "account", "dashboard", "admin", "articles", "editorial"];
+const sections = ["categories", "products", "suppliers", "buying-requests", "post-request", "join", "sign-in", "forgot-password", "reset-password", "resend-confirmation", "about", "privacy", "terms", "account", "dashboard", "admin", "articles", "editorial"];
 
 const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true, // required by the PostHog proxy

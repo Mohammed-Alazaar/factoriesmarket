@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { getAccount } from "@/lib/account";
 import { track } from "@/lib/analytics/server";
 import { href, isLang, type Lang } from "@/lib/i18n";
-import { createAdminClient, createClient, supabaseConfigured } from "@/lib/supabase/server";
+import { ensureCompany, type PendingCompany } from "@/lib/company";
+import { createAdminClient, createClient, createEmailLinkClient, supabaseConfigured } from "@/lib/supabase/server";
 import { buyerGate } from "@/lib/score";
 import { notify } from "@/lib/session";
 
@@ -19,14 +20,6 @@ const langOf = (f: FormData): Lang => {
   const l = str(f, "lang");
   return isLang(l) ? l : "en";
 };
-const slugify = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/[^a-z0-9؀-ۿ]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
-const suffix = () => Math.random().toString(36).slice(2, 7);
-
 async function siteOrigin() {
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
@@ -49,12 +42,12 @@ export async function signUpAction(_: FormState, f: FormData): Promise<FormState
   const businessTypes = ["manufacturer", "trading_company", "manufacturer_and_trader", "agent", "service_provider"];
   const businessType = businessTypes.includes(str(f, "businessType")) ? str(f, "businessType") : "manufacturer";
 
-  const sb = await createClient();
-  const { data, error } = await sb.auth.signUp({
+  const pending: PendingCompany = { name: companyName, kind: type, country, business_type: type === "seller" ? businessType : null };
+  const { data, error } = await createEmailLinkClient().auth.signUp({
     email,
     password,
     options: {
-      data: { full_name: fullName, role: type, locale: lang },
+      data: { full_name: fullName, role: type, locale: lang, pending_company: pending },
       emailRedirectTo: `${await siteOrigin()}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });
@@ -62,31 +55,20 @@ export async function signUpAction(_: FormState, f: FormData): Promise<FormState
   const user = data.user;
   if (!user || (user.identities && user.identities.length === 0)) return { error: "emailTaken" };
 
-  // Create the company and make this user its owner (server-side, after sign-up succeeded).
+  // The company is created once the email is confirmed (lib/company.ts), so unconfirmed sign-ups are never listed.
   const admin = createAdminClient();
-  const { data: company, error: cErr } = await admin
-    .from("companies")
-    .insert({
-      kind: type,
-      status: "active",
-      legal_name: companyName,
-      trade_name_en: companyName,
-      slug: `${slugify(companyName) || "company"}-${suffix()}`,
-      business_type: type === "seller" ? businessType : null,
-      country_code: country,
-      created_by: user.id,
-    })
-    .select("id")
-    .single();
-  if (cErr) return { error: cErr.message };
-  await admin.from("company_members").insert({ company_id: company.id, user_id: user.id, role: "owner" });
-  await admin.from("profiles").update({ default_company_id: company.id, country_code: country }).eq("id", user.id);
+  await admin.from("profiles").update({ country_code: country }).eq("id", user.id);
   await admin.from("consent_log").insert({ user_id: user.id, consent_type: "terms", granted: true, policy_version: "2026-12" }).then(() => null, () => null);
 
   const freeMail = /@(gmail|yahoo|hotmail|outlook|live|icloud|aol|proton(mail)?|yandex|mail)\./i.test(email);
-  await track("signup_completed", { role: type, country, email_domain_type: freeMail ? "free" : "company", locale: lang, company_id: company.id }, user.id);
+  await track("signup_completed", { role: type, country, email_domain_type: freeMail ? "free" : "company", locale: lang }, user.id);
 
-  if (data.session) redirect(next);
+  if (data.session) {
+    // Only when email confirmation is turned off in Supabase.
+    await (await createClient()).auth.setSession(data.session);
+    await ensureCompany(user);
+    redirect(next);
+  }
   return { ok: "checkEmail" };
 }
 
@@ -101,6 +83,7 @@ export async function signInAction(_: FormState, f: FormData): Promise<FormState
     await track("login_failed", { method: "email", failure_reason: reason, locale: lang });
     return { error: reason };
   }
+  await ensureCompany(data.user);
   await track("login_succeeded", { method: "email", locale: lang }, data.user?.id);
   redirect(safeNext(str(f, "next"), href(lang, "/dashboard")));
 }
@@ -111,10 +94,19 @@ export async function forgotPasswordAction(_: FormState, f: FormData): Promise<F
   const lang = langOf(f);
   const email = str(f, "email").toLowerCase();
   if (!email) return { error: "missingFields" };
-  const sb = await createClient();
   // The reply is the same whether or not the address has an account, so nobody can probe for members.
-  await sb.auth.resetPasswordForEmail(email, { redirectTo: `${await siteOrigin()}/auth/callback?next=${encodeURIComponent(href(lang, "/reset-password"))}` });
+  await createEmailLinkClient().auth.resetPasswordForEmail(email, { redirectTo: `${await siteOrigin()}/auth/callback?next=${encodeURIComponent(href(lang, "/reset-password"))}` });
   return { ok: "resetSent" };
+}
+
+export async function resendConfirmationAction(_: FormState, f: FormData): Promise<FormState> {
+  if (!supabaseConfigured) return { error: "notConfigured" };
+  const lang = langOf(f);
+  const email = str(f, "email").toLowerCase();
+  if (!email) return { error: "missingFields" };
+  // Same reply for every address, as above.
+  await createEmailLinkClient().auth.resend({ type: "signup", email, options: { emailRedirectTo: `${await siteOrigin()}/auth/callback?next=${encodeURIComponent(href(lang, "/dashboard"))}` } });
+  return { ok: "confirmSent" };
 }
 
 export async function resetPasswordAction(_: FormState, f: FormData): Promise<FormState> {
@@ -135,45 +127,6 @@ export async function signOutAction(f: FormData) {
   const sb = await createClient();
   await sb.auth.signOut();
   redirect(href(langOf(f), "/"));
-}
-
-// ---------------- Seller: add a product ----------------
-export async function addProductAction(_: FormState, f: FormData): Promise<FormState> {
-  const lang = langOf(f);
-  const acc = await getAccount();
-  if (!acc) redirect(href(lang, "/sign-in"));
-  if (!acc.company || acc.company.kind === "buyer") return { error: "notSeller" };
-
-  const titleEn = str(f, "titleEn");
-  const titleAr = str(f, "titleAr");
-  const categorySlug = str(f, "category");
-  const moq = Number(str(f, "moq"));
-  if (!(titleEn || titleAr) || !categorySlug) return { error: "missingFields" };
-
-  const sb = await createClient();
-  const { data: cat } = await sb.from("categories").select("id").eq("slug", categorySlug).maybeSingle();
-  if (!cat) return { error: "missingFields" };
-
-  const { data: created, error } = await sb.from("products").insert({
-    company_id: acc.company.id,
-    category_id: cat.id,
-    status: "published",
-    published_at: new Date().toISOString(),
-    slug: `${slugify(titleEn || titleAr) || "product"}-${suffix()}`,
-    title_en: titleEn || null,
-    title_ar: titleAr || null,
-    description_en: str(f, "descEn") || null,
-    description_ar: str(f, "descAr") || null,
-    moq: Number.isFinite(moq) && moq > 0 ? moq : null,
-    moq_unit: str(f, "unit") || null,
-  }).select("id").single();
-  if (error) return { error: error.message };
-  await track(
-    "product_created",
-    { product_id: created.id, category_id: cat.id, has_price: false, has_moq: Number.isFinite(moq) && moq > 0, photo_count: 0, has_arabic: Boolean(titleAr), company_id: acc.company.id, locale: lang },
-    acc.userId,
-  );
-  return { ok: "productAdded" };
 }
 
 // ---------------- Buyer: post a buying request ----------------

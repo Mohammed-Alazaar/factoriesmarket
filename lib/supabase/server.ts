@@ -24,6 +24,11 @@ export async function createClient() {
   });
 }
 
+/** For requests that send an email link (confirm, reset): the link then works in any browser or device, not only this one. */
+export function createEmailLinkClient() {
+  return createJsClient(url!, anon!, { auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false } });
+}
+
 /** Server-only client with the secret key. Bypasses RLS: only use after checking who the user is. */
 export function createAdminClient() {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;

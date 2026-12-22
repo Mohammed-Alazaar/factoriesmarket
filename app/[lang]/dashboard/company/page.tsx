@@ -3,6 +3,7 @@ import { addCertificationAction, changeCompanyKindAction, deleteCertificationAct
 import ActionForm, { Submit } from "@/components/ActionForm";
 import Box from "@/components/Box";
 import CountrySelect from "@/components/CountrySelect";
+import ImageInput from "@/components/ImageInput";
 import { Verified } from "@/components/Status";
 import { isBuyerKind, isSellerKind } from "@/lib/account";
 import { fmtDate } from "@/lib/dashdata";
@@ -129,12 +130,12 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
               <div className="cols2">
                 <label>{tr(lang, "Logo (JPG, PNG or WebP)", "الشعار (JPG أو PNG أو WebP)")}
                   {c?.logo_url && <img src={c.logo_url} alt="" className="logo-sm" />}
-                  <input type="file" name="logo" accept="image/jpeg,image/png,image/webp" />
+                  <ImageInput lang={lang} name="logo" />
                 </label>
                 {seller && (
                   <label>{tr(lang, "Factory photo", "صورة المصنع")}
                     {c?.cover_url && <img src={c.cover_url} alt="" style={{ maxWidth: 160, border: "1px solid #DDD" }} />}
-                    <input type="file" name="cover" accept="image/jpeg,image/png,image/webp" />
+                    <ImageInput lang={lang} name="cover" />
                   </label>
                 )}
               </div>
@@ -268,7 +269,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
                 <p className="muted">{tr(lang, "Send your commercial registration so our team can check it. Verified companies get a badge and rank higher.", "أرسل السجل التجاري ليتحقق منه فريقنا. تحصل الشركات الموثقة على شارة وتظهر في مرتبة أعلى.")}</p>
                 <ActionForm action={requestVerificationAction} messages={formMessages(d)} lang={lang}>
                   <label>{tr(lang, "Registration number", "رقم السجل التجاري")}<input name="registrationNo" required defaultValue={c?.registration_no ?? ""} /></label>
-                  <label>{tr(lang, "Photo or scan of the registration (JPG, PNG or WebP)", "صورة السجل التجاري (JPG أو PNG أو WebP)")}<input type="file" name="documents" accept="image/jpeg,image/png,image/webp" multiple /></label>
+                  <label>{tr(lang, "Photo or scan of the registration (JPG, PNG, WebP or PDF, up to 3 files)", "صورة السجل التجاري (JPG أو PNG أو WebP أو PDF، حتى 3 ملفات)")}<ImageInput lang={lang} name="documents" max={3} pdf /></label>
                   <label>{tr(lang, "Contact person and phone for a quick call", "اسم ورقم للتواصل لمكالمة قصيرة")}<input name="contact" /></label>
                   <label>{tr(lang, "Note", "ملاحظة")}<textarea name="note" style={{ minHeight: 60 }} /></label>
                   <div><Submit label={tr(lang, "Request verification", "طلب التوثيق")} busy={d.working} className="btn-sm" /></div>

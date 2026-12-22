@@ -9,12 +9,14 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return { title: tr(lang, "Forgot password", "نسيت كلمة المرور"), robots: { index: false, follow: true } };
 }
 
-export default async function ForgotPasswordPage({ params }: { params: Promise<{ lang: string }> }) {
+export default async function ForgotPasswordPage({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ expired?: string }> }) {
   const lang = (await params).lang as Lang;
+  const { expired } = await searchParams;
   const d = getDict(lang);
   return (
     <Box as="h1" title={tr(lang, "Forgot your password?", "نسيت كلمة المرور؟")} style={{ maxWidth: 440, width: "100%", alignSelf: "center" }}>
       <div className="box-body">
+        {expired && <p className="err" role="alert">{d.msg_resetExpired}</p>}
         <p style={{ marginTop: 0 }}>{tr(lang, "Enter the email you signed up with and we will send you a link to set a new password.", "أدخل البريد الإلكتروني الذي سجّلت به وسنرسل لك رابطاً لتعيين كلمة مرور جديدة.")}</p>
         <ActionForm action={forgotPasswordAction} messages={formMessages(d)} lang={lang} hideOnSuccess>
           <label>

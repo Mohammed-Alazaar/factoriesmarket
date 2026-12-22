@@ -2,12 +2,17 @@ import "server-only";
 import { siteUrl } from "./site";
 import { createAdminClient } from "./supabase/server";
 
-// Transactional email through Resend (https://resend.com), sent with a plain HTTPS call.
-// Set RESEND_API_KEY and EMAIL_FROM (for example "Tawreedy <notifications@tawreedy.com>") in Vercel.
-// Without a key nothing is sent and the site keeps working with in-app notifications only.
-const apiKey = process.env.RESEND_API_KEY;
+// Transactional email through Mailjet's Send API v3.1, sent with a plain HTTPS call.
+// Set MAILJET_API_KEY, MAILJET_SECRET_KEY and EMAIL_FROM (an address on a domain verified in Mailjet) in Vercel.
+// Without the keys nothing is sent and the site keeps working with in-app notifications only.
+const apiKey = process.env.MAILJET_API_KEY;
+const secretKey = process.env.MAILJET_SECRET_KEY;
 const from = process.env.EMAIL_FROM || "Tawreedy <notifications@tawreedy.com>";
-export const emailConfigured = Boolean(apiKey);
+const sender = (() => {
+  const m = from.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
+  return m ? { Email: m[2].trim(), Name: m[1] || "Tawreedy" } : { Email: from.trim(), Name: "Tawreedy" };
+})();
+export const emailConfigured = Boolean(apiKey && secretKey);
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -32,13 +37,24 @@ function render(m: Mail) {
 
 export async function sendEmail(to: string | string[], m: Mail): Promise<boolean> {
   const list = (Array.isArray(to) ? to : [to]).filter(Boolean);
-  if (!apiKey || !list.length) return false;
+  if (!emailConfigured || !list.length) return false;
   try {
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await fetch("https://api.mailjet.com/v3.1/send", {
       method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: list, subject: m.subject, html: render(m), text: `${m.heading}\n\n${m.body}${m.cta ? `\n\n${siteUrl}${m.cta.path}` : ""}` }),
+      headers: { Authorization: `Basic ${Buffer.from(`${apiKey}:${secretKey}`).toString("base64")}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        Messages: [
+          {
+            From: sender,
+            To: list.map((Email) => ({ Email })),
+            Subject: m.subject,
+            HTMLPart: render(m),
+            TextPart: `${m.heading}\n\n${m.body}${m.cta ? `\n\n${siteUrl}${m.cta.path}` : ""}`,
+          },
+        ],
+      }),
     });
+    if (!res.ok) console.error(`Mailjet refused an email: HTTP ${res.status}`);
     return res.ok;
   } catch {
     return false;
