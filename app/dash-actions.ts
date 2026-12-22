@@ -46,7 +46,8 @@ const isoDate = (v: string) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
 const imageError = (e: unknown, lang: "en" | "ar") => {
   const m = e instanceof Error ? e.message : String(e);
   if (m === "badImage") return tr(lang, "Images must be JPG, PNG or WebP.", "يجب أن تكون الصور بصيغة JPG أو PNG أو WebP.");
-  if (m === "imageTooBig") return tr(lang, "Each image must be under 3 MB.", "يجب أن يكون حجم كل صورة أقل من 3 ميغابايت.");
+  if (m === "badDocument") return tr(lang, "Documents must be PDF, JPG, PNG or WebP.", "يجب أن تكون الوثائق بصيغة PDF أو JPG أو PNG أو WebP.");
+  if (m === "imageTooBig") return tr(lang, "Each file must be under 3 MB.", "يجب أن يكون حجم كل ملف أقل من 3 ميغابايت.");
   return m;
 };
 
@@ -746,7 +747,7 @@ export async function requestVerificationAction(_: FormState, f: FormData): Prom
   if (error) return { error: error.message };
   if (str(f, "registrationNo")) await sb.from("companies").update({ registration_no: str(f, "registrationNo") }).eq("id", acc.company.id);
   await track("verification_requested", { company_id: acc.company.id }, acc.userId);
-  await emailAdmins(`Verification request: ${acc.company.name}`, `${acc.company.name} asked to be verified. Registration no.: ${str(f, "registrationNo") || "—"}`, "/admin/companies");
+  await emailAdmins(`Verification request: ${acc.company.name}`, `${acc.company.name} asked to be verified. Registration no.: ${str(f, "registrationNo") || "—"}`, "/admin/moderation");
   refresh();
   return { ok: tr(lang, "Request sent. We will review it and update your badge.", "تم إرسال الطلب. سنراجعه ونحدّث شارة التوثيق.") };
 }

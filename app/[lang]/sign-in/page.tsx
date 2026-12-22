@@ -33,6 +33,9 @@ export default async function SignInPage({ params, searchParams }: { params: Pro
             <Link href={href(lang, "/forgot-password")}>{tr(lang, "Forgot your password?", "نسيت كلمة المرور؟")}</Link>
           </p>
           <p className="muted" style={{ margin: 0 }}>
+            <Link href={href(lang, "/resend-confirmation")}>{tr(lang, "Didn't get the confirmation email?", "لم يصلك بريد التأكيد؟")}</Link>
+          </p>
+          <p className="muted" style={{ margin: 0 }}>
             {d.noAccount} <Link href={next ? `${href(lang, "/join")}?next=${encodeURIComponent(next)}` : href(lang, "/join")}>{d.joinFree}</Link>
           </p>
         </ActionForm>

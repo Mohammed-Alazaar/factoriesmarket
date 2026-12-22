@@ -1,6 +1,7 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { getAccount, isBuyerKind, isSellerKind, type Account } from "./account";
 import { href, isLang, type Lang } from "./i18n";
 import { createAdminClient } from "./supabase/server";
@@ -70,12 +71,15 @@ export async function notify(userIds: string[], type: string, payload: Record<st
   if (!userIds.length) return;
   await db().from("notifications").insert(userIds.map((user_id) => ({ user_id, type, payload }))).then(() => null, () => null);
   if (!mailFor(type, payload, "en")) return;
-  try {
-    const people = await recipients(userIds);
-    await Promise.all(people.map((r) => sendEmail(r.email, mailFor(type, payload, r.lang)!)));
-  } catch {
-    // Email is best effort: the in-app notification is already saved.
-  }
+  // After the reply, so nobody waits for the mail server.
+  after(async () => {
+    try {
+      const people = await recipients(userIds);
+      await Promise.all(people.map((r) => sendEmail(r.email, mailFor(type, payload, r.lang)!)));
+    } catch {
+      // Email is best effort: the in-app notification is already saved.
+    }
+  });
 }
 
 export async function companyUserIds(companyId: string): Promise<string[]> {

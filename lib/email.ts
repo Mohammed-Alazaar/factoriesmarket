@@ -1,13 +1,24 @@
 import "server-only";
+import { after } from "next/server";
+import nodemailer, { type Transporter } from "nodemailer";
 import { siteUrl } from "./site";
 import { createAdminClient } from "./supabase/server";
 
-// Transactional email through Resend (https://resend.com), sent with a plain HTTPS call.
-// Set RESEND_API_KEY and EMAIL_FROM (for example "Tawreedy <notifications@tawreedy.com>") in Vercel.
-// Without a key nothing is sent and the site keeps working with in-app notifications only.
-const apiKey = process.env.RESEND_API_KEY;
-const from = process.env.EMAIL_FROM || "Tawreedy <notifications@tawreedy.com>";
-export const emailConfigured = Boolean(apiKey);
+// Transactional email, sent from our own mailbox over SMTP or through Mailjet. Set in Vercel, with EMAIL_FROM:
+// - SMTP_HOST, SMTP_PORT (465 or 587), SMTP_USER and SMTP_PASSWORD, used when they are set; or
+// - MAILJET_API_KEY and MAILJET_SECRET_KEY.
+// Without either nothing is sent and the site keeps working with in-app notifications only.
+const smtp = { host: process.env.SMTP_HOST?.trim(), port: Number(process.env.SMTP_PORT) || 465, user: process.env.SMTP_USER?.trim(), pass: process.env.SMTP_PASSWORD };
+const smtpConfigured = Boolean(smtp.host && smtp.user && smtp.pass);
+const apiKey = process.env.MAILJET_API_KEY;
+const secretKey = process.env.MAILJET_SECRET_KEY;
+// Mail servers usually only accept the mailbox's own address as the sender.
+const from = process.env.EMAIL_FROM || (smtpConfigured && smtp.user?.includes("@") ? `Tawreedy <${smtp.user}>` : "Tawreedy <notifications@tawreedy.com>");
+const sender = (() => {
+  const m = from.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
+  return m ? { Email: m[2].trim(), Name: m[1] || "Tawreedy" } : { Email: from.trim(), Name: "Tawreedy" };
+})();
+export const emailConfigured = smtpConfigured || Boolean(apiKey && secretKey);
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -30,15 +41,57 @@ function render(m: Mail) {
 </table></td></tr></table></body></html>`;
 }
 
+let transport: Transporter | null = null;
+function smtpTransport() {
+  transport ??= nodemailer.createTransport({
+    host: smtp.host,
+    port: smtp.port,
+    secure: smtp.port === 465,
+    requireTLS: smtp.port !== 465, // never send the password unencrypted
+    auth: { user: smtp.user, pass: smtp.pass },
+    pool: true,
+    maxConnections: 3, // shared mail hosts refuse many connections at once
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
+  });
+  return transport;
+}
+
 export async function sendEmail(to: string | string[], m: Mail): Promise<boolean> {
   const list = (Array.isArray(to) ? to : [to]).filter(Boolean);
-  if (!apiKey || !list.length) return false;
+  if (!emailConfigured || !list.length) return false;
+  const text = `${m.heading}\n\n${m.body}${m.cta ? `\n\n${siteUrl}${m.cta.path}` : ""}`;
+  if (smtpConfigured) {
+    try {
+      await smtpTransport().sendMail({ from: { name: sender.Name, address: sender.Email }, to: list, subject: m.subject, html: render(m), text });
+      return true;
+    } catch (e) {
+      // The code only (EAUTH, ETIMEDOUT...): the full message can contain addresses.
+      console.error(`The mail server refused an email: ${(e as { code?: string }).code ?? "unknown error"}`);
+      return false;
+    }
+  }
   try {
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await fetch("https://api.mailjet.com/v3.1/send", {
       method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: list, subject: m.subject, html: render(m), text: `${m.heading}\n\n${m.body}${m.cta ? `\n\n${siteUrl}${m.cta.path}` : ""}` }),
+      headers: { Authorization: `Basic ${Buffer.from(`${apiKey}:${secretKey}`).toString("base64")}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        Messages: [
+          {
+            From: sender,
+            To: list.map((Email) => ({ Email })),
+            Subject: m.subject,
+            HTMLPart: render(m),
+            TextPart: text,
+            // Links go straight to the site instead of through a Mailjet redirect.
+            TrackClicks: "disabled",
+            TrackOpens: "disabled",
+          },
+        ],
+      }),
     });
+    if (!res.ok) console.error(`Mailjet refused an email: HTTP ${res.status}`);
     return res.ok;
   } catch {
     return false;
@@ -134,10 +187,13 @@ export function mailFor(type: string, p: Record<string, unknown>, lang: "en" | "
 /** Alert the admin team (ADMIN_EMAILS, comma separated, or every admin account). */
 export async function emailAdmins(subject: string, body: string, path: string) {
   if (!emailConfigured) return;
-  let to = (process.env.ADMIN_EMAILS || "").split(",").map((s) => s.trim()).filter(Boolean);
-  if (!to.length) {
-    const { data } = await createAdminClient().from("profiles").select("id").eq("is_admin", true).limit(10);
-    to = (await recipients((data ?? []).map((r) => r.id as string))).map((r) => r.email);
-  }
-  if (to.length) await sendEmail(to, { subject: `[Tawreedy admin] ${subject}`, heading: subject, body, cta: { label: "Open admin", path } });
+  // After the reply, so nobody waits for the mail server.
+  after(async () => {
+    let to = (process.env.ADMIN_EMAILS || "").split(",").map((s) => s.trim()).filter(Boolean);
+    if (!to.length) {
+      const { data } = await createAdminClient().from("profiles").select("id").eq("is_admin", true).limit(10);
+      to = (await recipients((data ?? []).map((r) => r.id as string))).map((r) => r.email);
+    }
+    if (to.length) await sendEmail(to, { subject: `[Tawreedy admin] ${subject}`, heading: subject, body, cta: { label: "Open admin", path } });
+  });
 }

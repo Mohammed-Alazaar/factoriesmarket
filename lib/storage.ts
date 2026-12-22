@@ -22,7 +22,7 @@ export async function uploadImage(file: FormDataEntryValue | null, folder: strin
   await ensureBucket();
   const sb = createAdminClient();
   const path = `${folder}/${crypto.randomUUID()}.${ext[file.type]}`;
-  const { error } = await sb.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+  const { error } = await sb.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false, cacheControl: "31536000" });
   if (error) throw new Error(error.message);
   return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
@@ -33,7 +33,8 @@ let ensuredPrivate = false;
 /** Uploads a document to a private bucket and returns its storage path (not a public link). */
 export async function uploadPrivate(file: FormDataEntryValue | null, folder: string): Promise<string | null> {
   if (!file || typeof file === "string" || file.size === 0) return null;
-  if (!ext[file.type]) throw new Error("badImage");
+  const type = file.type === "application/pdf" ? "pdf" : ext[file.type];
+  if (!type) throw new Error("badDocument");
   if (file.size > 3 * 1024 * 1024) throw new Error("imageTooBig");
   const sb = createAdminClient();
   if (!ensuredPrivate) {
@@ -41,7 +42,7 @@ export async function uploadPrivate(file: FormDataEntryValue | null, folder: str
     if (!data) await sb.storage.createBucket(PRIVATE, { public: false, fileSizeLimit: 3 * 1024 * 1024 });
     ensuredPrivate = true;
   }
-  const path = `${folder}/${crypto.randomUUID()}.${ext[file.type]}`;
+  const path = `${folder}/${crypto.randomUUID()}.${type}`;
   const { error } = await sb.storage.from(PRIVATE).upload(path, file, { contentType: file.type });
   if (error) throw new Error(error.message);
   return path;
