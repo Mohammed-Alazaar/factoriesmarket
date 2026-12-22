@@ -84,6 +84,9 @@ export async function sendEmail(to: string | string[], m: Mail): Promise<boolean
             Subject: m.subject,
             HTMLPart: render(m),
             TextPart: text,
+            // Links go straight to the site instead of through a Mailjet redirect.
+            TrackClicks: "disabled",
+            TrackOpens: "disabled",
           },
         ],
       }),

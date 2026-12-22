@@ -16,7 +16,7 @@ Run in the Supabase SQL Editor, in order:
 
 Storage buckets (`media` public, `private-docs` private) are created by the site the first time someone uploads a photo or document.
 
-Then in Supabase → Authentication → URL Configuration set **Site URL** to the live site and add `<site>/**` to **Redirect URLs**, so email confirmation links come back to the site.
+Then in Supabase → Authentication → URL Configuration set **Site URL** to the live site and add `<site>/**` to **Redirect URLs**, so email confirmation and password reset links come back to the site. For the live site: Site URL `https://www.tawreedy.com`, Redirect URLs `https://www.tawreedy.com/**` and `https://tawreedy.com/**`.
 
 Keys live in Vercel environment variables (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`), never in the code.
 
@@ -30,3 +30,5 @@ Notification emails (new inquiry, new message, new quote, matching buying reques
 - `ADMIN_EMAILS` — optional, comma separated; otherwise every admin account gets the admin alerts.
 
 Without these the site still works and only shows notifications in the dashboard. Password reset and sign-up confirmation emails are sent by Supabase Auth itself; set the same mailbox (or Mailjet) as custom SMTP in Supabase → Authentication → Emails.
+
+When Supabase sends through Mailjet, turn off click tracking in the Mailjet account settings, or its redirect replaces the confirmation and reset links. The site turns tracking off itself for the notification emails.
