@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { smallImage } from "@/lib/images";
 import { addCertificationAction, changeCompanyKindAction, deleteCertificationAction, requestVerificationAction, saveCompanyAction } from "@/app/dash-actions";
 import ActionForm, { Submit } from "@/components/ActionForm";
 import Box from "@/components/Box";
@@ -129,12 +130,12 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
               </div>
               <div className="cols2">
                 <label>{tr(lang, "Logo (JPG, PNG or WebP)", "الشعار (JPG أو PNG أو WebP)")}
-                  {c?.logo_url && <img src={c.logo_url} alt="" className="logo-sm" />}
+                  {c?.logo_url && <img src={smallImage(c.logo_url)} alt="" className="logo-sm" />}
                   <ImageInput lang={lang} name="logo" />
                 </label>
                 {seller && (
                   <label>{tr(lang, "Factory photo", "صورة المصنع")}
-                    {c?.cover_url && <img src={c.cover_url} alt="" style={{ maxWidth: 160, border: "1px solid #DDD" }} />}
+                    {c?.cover_url && <img src={smallImage(c.cover_url)} alt="" style={{ maxWidth: 160, border: "1px solid #DDD" }} />}
                     <ImageInput lang={lang} name="cover" />
                   </label>
                 )}

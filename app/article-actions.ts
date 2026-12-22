@@ -11,6 +11,8 @@ import { canReview, readiness, rebuildClaims, resolveLink, staffOrNull, linkType
 import { MEDIA_BUCKET, mediaUrl } from "@/lib/articles/data";
 import { href, type Lang } from "@/lib/i18n";
 import { audit, db, isUuid, langOf, num, str } from "@/lib/session";
+import { uploadToCloudinary } from "@/lib/cloudinary";
+import { removeImages } from "@/lib/storage";
 import { createAdminClient } from "@/lib/supabase/server";
 
 const oneOf = <T extends string>(v: string, list: readonly T[]): T | null => ((list as readonly string[]).includes(v) ? (v as T) : null);
@@ -208,17 +210,46 @@ export async function saveArticleMeta(f: FormData) {
   go(lang, `/editorial/articles/${id}`, { tab: str(f, "tab") || "en", ok: "saved" });
 }
 
+/** Addresses of this article's own uploaded images: covers, and images in the current text and older revisions. */
+async function articleImages(articleId: string): Promise<string[]> {
+  const [{ data: ts }, { data: rs }] = await Promise.all([
+    db().from("blog_article_translations").select("cover_image_path,content_markdown").eq("article_id", articleId),
+    db().from("blog_article_revisions").select("content_snapshot").eq("article_id", articleId),
+  ]);
+  const texts = [...(ts ?? []).map((t) => t.content_markdown), ...(rs ?? []).map((r) => (r.content_snapshot as { content_markdown?: string } | null)?.content_markdown)];
+  const inText = texts.flatMap((x) => String(x ?? "").match(/https:\/\/[^\s"()<>|\]]+/g) ?? []);
+  return [...new Set([...(ts ?? []).map((t) => mediaUrl(t.cover_image_path)), ...inText])].filter((u): u is string => Boolean(u?.includes(`/articles/${articleId}/`)));
+}
+
+/** Removes the article's image files that no article (or older revision) uses any more. */
+async function removeUnusedImages(urls: string[], articleId: string) {
+  const unused: string[] = [];
+  for (const url of urls) {
+    // The file name is unique, and matches both a full address and a path inside the bucket.
+    const like = `%${url.slice(url.lastIndexOf("/") + 1).replace(/[\\%_]/g, "\\$&")}%`;
+    const uses = await Promise.all([
+      db().from("blog_article_translations").select("id").ilike("cover_image_path", like).limit(1),
+      db().from("blog_article_translations").select("id").ilike("content_markdown", like).limit(1),
+      db().from("blog_article_revisions").select("id").ilike("content_snapshot->>content_markdown", like).limit(1),
+    ]);
+    if (uses.every((u) => !u.error && !u.data?.length)) unused.push(url);
+  }
+  removeImages(unused, `articles/${articleId}`, MEDIA_BUCKET);
+}
+
 export async function deleteArticle(f: FormData) {
   const { lang, me } = await staff(f);
   const id = str(f, "id");
   const { data: a } = await db().from("blog_articles").select("cluster_id,status,published_at,author_id").eq("id", id).maybeSingle();
   if (!a) go(lang, "/editorial");
+  const images = await articleImages(id);
   const neverPublished = a.status === "draft" && !a.published_at;
   if (me.articleRole === "admin" && !neverPublished) {
     // Admins may delete any article permanently (the button asks them to confirm first).
     const { error } = await db().rpc("admin_delete_article", { a_id: id });
     if (error) go(lang, `/editorial/articles/${id}`, { err: error.code === "PGRST202" ? "needMigration008" : "deleteFailed" });
     await audit(me.userId, "delete_article_permanently", "blog_article", id);
+    await removeUnusedImages(images, id);
     done();
     go(lang, `/editorial/clusters/${a.cluster_id}`, { ok: "deleted" });
   }
@@ -227,6 +258,7 @@ export async function deleteArticle(f: FormData) {
   const { error } = await db().from("blog_articles").delete().eq("id", id);
   if (error) go(lang, `/editorial/articles/${id}`, { err: "deleteDraftOnly" });
   await audit(me.userId, "delete_article", "blog_article", id);
+  await removeUnusedImages(images, id);
   done();
   go(lang, `/editorial/clusters/${a.cluster_id}`, { ok: "deleted" });
 }
@@ -239,11 +271,15 @@ async function upload(file: FormDataEntryValue | null, folder: string, allowPdf 
   const ext = imageTypes[file.type];
   if (!ext || (ext === "pdf" && !allowPdf)) throw new Error("badFile");
   if (file.size > 8 * 1024 * 1024) throw new Error("fileTooBig");
+  const base = (file.name || "file").replace(/\.[^.]+$/, "");
+  const name = `${folder}/${slugify(base).replace(/[^a-z0-9-]/g, "") || "file"}-${crypto.randomUUID().slice(0, 8)}`;
+  // Images go to Cloudinary (a full address is saved); PDF files stay in Supabase.
+  const hosted = ext === "pdf" ? null : await uploadToCloudinary(file, name, 1600);
+  if (hosted) return hosted;
   const sb = createAdminClient();
   const { data: bucket } = await sb.storage.getBucket(MEDIA_BUCKET);
   if (!bucket) await sb.storage.createBucket(MEDIA_BUCKET, { public: true, fileSizeLimit: 8 * 1024 * 1024, allowedMimeTypes: Object.keys(imageTypes) });
-  const base = (file.name || "file").replace(/\.[^.]+$/, "");
-  const path = `${folder}/${slugify(base).replace(/[^a-z0-9-]/g, "") || "file"}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+  const path = `${name}.${ext}`;
   const { error } = await sb.storage.from(MEDIA_BUCKET).upload(path, file, { contentType: file.type, upsert: false });
   if (error) throw new Error(error.message);
   return path;
@@ -307,6 +343,9 @@ export async function saveTranslation(f: FormData) {
   };
   const res = prev ? await sb.from("blog_article_translations").update(row).eq("id", prev.id).select("id").single() : await sb.from("blog_article_translations").insert(row).select("id").single();
   if (res.error) go(lang, back, { tab: language, err: res.error.code === "23505" ? "slugTaken" : "save" });
+
+  const oldCover = mediaUrl(prev?.cover_image_path);
+  if (oldCover && prev.cover_image_path !== row.cover_image_path) await removeUnusedImages([oldCover], articleId);
 
   // Revision history: keep what was there before this save.
   if (prev && (prev.content_markdown ?? "") !== markdown) {

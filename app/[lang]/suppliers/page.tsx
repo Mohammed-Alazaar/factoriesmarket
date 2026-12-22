@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { smallImage } from "@/lib/images";
 import { pageMeta } from "@/lib/site";
 import Box from "@/components/Box";
 import CategoryList from "@/components/CategoryList";
@@ -66,7 +67,7 @@ export default async function SuppliersPage({ params, searchParams }: { params: 
                     <tr key={s.id}>
                       <td>
                         <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-                          {s.logo && <img src={s.logo} alt="" className="logo-sm" loading="lazy" />}
+                          {s.logo && <img src={smallImage(s.logo)} alt="" className="logo-sm" loading="lazy" />}
                           <div>
                             <Link href={href(lang, `/suppliers/${s.id}`)} style={{ fontWeight: "bold" }}>{t(s.name, lang)}</Link>
                             

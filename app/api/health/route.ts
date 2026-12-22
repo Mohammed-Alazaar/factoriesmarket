@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cloudinaryConfigured } from "@/lib/cloudinary";
 import { createClient, supabaseConfigured } from "@/lib/supabase/server";
 
 // Database connectivity check: reports row counts and error messages only (no data, no keys).
@@ -7,7 +8,8 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   if (!supabaseConfigured) return NextResponse.json({ configured: false });
   const sb = await createClient();
-  const out: Record<string, unknown> = { configured: true };
+  // "images" says where new photos are stored.
+  const out: Record<string, unknown> = { configured: true, images: cloudinaryConfigured() ? "cloudinary" : "supabase" };
   for (const table of ["countries", "categories", "products", "companies", "rfqs"]) {
     // Only the id: companies' contact columns are not readable with the public key (migration 010).
     const key = table === "countries" ? "code" : "id";

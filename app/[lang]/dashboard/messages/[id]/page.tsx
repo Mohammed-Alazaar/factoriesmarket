@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { smallImage } from "@/lib/images";
 import { notFound } from "next/navigation";
 import { archiveConversationAction, sendMessageAction } from "@/app/dash-actions";
 import Box from "@/components/Box";
@@ -87,7 +88,7 @@ export default async function Conversation({ params }: { params: Promise<{ lang:
           <Box title={iAmSeller ? tr(lang, "Buyer", "المشتري") : tr(lang, "Supplier", "المورد")}>
             <div className="box-body">
               <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 8 }}>
-                {other?.logo_url && <img src={other.logo_url} alt="" className="logo-sm" />}
+                {other?.logo_url && <img src={smallImage(other.logo_url)} alt="" className="logo-sm" />}
                 <div>
                   <strong>{companyName(other, lang)}</strong> <Verified level={other?.verification_level} lang={lang} />
                   <div className="muted">{[label(businessTypes, other?.business_type, lang), other?.city, other?.country_code].filter(Boolean).join(" · ")}</div>

@@ -16,6 +16,8 @@ Run in the Supabase SQL Editor, in order:
 
 Storage buckets (`media` public, `private-docs` private) are created by the site the first time someone uploads a photo or document.
 
+New public images (product photos, logos, covers, article images) go to Cloudinary when `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` are set in Vercel, and to the Supabase buckets otherwise or when Cloudinary refuses an upload. Images already in Supabase keep working. Verification documents and article PDFs always stay in Supabase. `/api/health` shows which one is in use (`images`).
+
 Then in Supabase → Authentication → URL Configuration set **Site URL** to the live site and add `<site>/**` to **Redirect URLs**, so email confirmation and password reset links come back to the site. For the live site: Site URL `https://www.tawreedy.com`, Redirect URLs `https://www.tawreedy.com/**` and `https://tawreedy.com/**`.
 
 Keys live in Vercel environment variables (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`), never in the code.

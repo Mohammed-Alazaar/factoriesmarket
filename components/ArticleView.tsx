@@ -1,6 +1,7 @@
 import Link from "next/link";
 import ArticleBody from "@/components/ArticleBody";
 import Box from "@/components/Box";
+import { smallImage } from "@/lib/images";
 import { clusterName, mediaUrl, pickL, productName, sourceTypeLabels, typeLabels, type ArticleCard, type FullArticle } from "@/lib/articles/data";
 import { autoExcerpt, headingsOf } from "@/lib/articles/markdown";
 import { fmtDate } from "@/lib/dashdata";
@@ -17,7 +18,7 @@ export function ArticleCards({ items, lang, compact = false }: { items: ArticleC
           {!compact && a.cover && (
             <Link href={href(lang, `/articles/${a.slug}`)} className="article-thumb" tabIndex={-1} aria-hidden="true">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={a.cover} alt="" loading="lazy" decoding="async" />
+              <img src={smallImage(a.cover)} alt="" loading="lazy" decoding="async" />
             </Link>
           )}
           <div>
